@@ -23,6 +23,7 @@ import json
 import os
 import secrets
 import socket
+import tempfile
 import threading
 import time
 import urllib.error
@@ -31,6 +32,8 @@ import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+
+from security import credential_urlopen, redact_data, redact_text
 
 ROOT = Path(__file__).resolve().parent
 OAUTH_STATE_PATH = ROOT / "output" / "chatgpt_oauth.json"
@@ -61,6 +64,8 @@ def _load_store() -> dict:
     with _STATE_LOCK:
         if OAUTH_STATE_PATH.exists():
             try:
+                if os.name != "nt":
+                    OAUTH_STATE_PATH.chmod(0o600)
                 data = json.loads(OAUTH_STATE_PATH.read_text(encoding="utf-8"))
                 if isinstance(data, dict):
                     return data
@@ -72,14 +77,16 @@ def _load_store() -> dict:
 def _save_store(data: dict) -> None:
     with _STATE_LOCK:
         OAUTH_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        OAUTH_STATE_PATH.write_text(
-            json.dumps(data, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
+        temporary_path = None
         try:
-            os.chmod(OAUTH_STATE_PATH, 0o600)
-        except Exception:
-            pass
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=OAUTH_STATE_PATH.parent,
+                                             prefix=".chatgpt_oauth-", delete=False) as temp:
+                temporary_path = Path(temp.name)
+                json.dump(data, temp, ensure_ascii=False, indent=2)
+            os.replace(temporary_path, OAUTH_STATE_PATH)
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
 
 
 def _ensure_host_id(store: dict) -> str:
@@ -161,11 +168,10 @@ def _post_form(url: str, form_data: dict, timeout: float = 20.0) -> dict:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with credential_urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"OAuth 接口错误 HTTP {e.code}: {body}") from e
+        raise RuntimeError(f"OAuth 接口错误 HTTP {e.code}") from e
 
 
 def _callback_html(ok: bool, title: str, detail: str) -> bytes:
@@ -222,7 +228,16 @@ def start_oauth_flow() -> dict:
         def log_message(self, fmt, *args):
             return
 
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")
+            super().end_headers()
+
         def do_GET(self):
+            if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+                self.send_error(403)
+                return
             parsed = urllib.parse.urlparse(self.path)
             if parsed.path != "/auth/callback":
                 self.send_error(404)
@@ -233,6 +248,10 @@ def start_oauth_flow() -> dict:
             cb_state = (qs.get("state") or [""])[0]
             code = (qs.get("code") or [""])[0]
             issued_client_id = (qs.get("client_id") or [""])[0].strip()
+
+            if not secrets.compare_digest(cb_state.encode("utf-8"), flow_ctx["state"].encode("utf-8")):
+                self.send_error(403, "Invalid OAuth state")
+                return
 
             if err:
                 msg = f"{err}: {err_desc}".strip(": ")
@@ -248,7 +267,7 @@ def start_oauth_flow() -> dict:
                 threading.Thread(target=_stop_pending_server, daemon=True).start()
                 return
 
-            if cb_state != flow_ctx["state"] or not code:
+            if not code:
                 msg = "回调 state 校验失败或缺少 authorization code"
                 with _PENDING_LOCK:
                     flow_ctx["pending"] = False
@@ -438,10 +457,10 @@ def list_siwc_models(timeout: float = 20.0) -> list[str]:
         method="GET",
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
+        with credential_urlopen(req, timeout=timeout) as resp:
+            raw = redact_data(json.loads(resp.read().decode("utf-8")), token)
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
+        body = redact_text(e.read(4096).decode("utf-8", errors="replace"), token)
         raise RuntimeError(f"拉取模型列表失败 HTTP {e.code}: {body}") from e
 
     # 官方 SIWC 文档格式：{models: [{slug, visibility, display_name}]}；兼容标准 {data: [{id}]}
@@ -660,13 +679,13 @@ def call_responses_api(
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return parse_responses_sse_lines(resp)
+        with credential_urlopen(req, timeout=timeout) as resp:
+            return redact_data(parse_responses_sse_lines(resp), token)
 
     try:
         return _do_request(payload)
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
+        body = redact_text(e.read(4096).decode("utf-8", errors="replace"), token)
         # 部分推理模型（如 o3/o4）不支持 temperature，自动去掉后重试一次
         if e.code == 400 and "temperature" in payload and "temperature" in body.lower():
             retry_payload = dict(payload)
@@ -674,7 +693,7 @@ def call_responses_api(
             try:
                 return _do_request(retry_payload)
             except urllib.error.HTTPError as e2:
-                body = e2.read().decode("utf-8", errors="replace")
+                body = redact_text(e2.read(4096).decode("utf-8", errors="replace"), token)
                 raise RuntimeError(f"API 请求失败 HTTP {e2.code}: {body}") from e2
         raise RuntimeError(f"API 请求失败 HTTP {e.code}: {body}") from e
     except (TimeoutError, socket.timeout) as e:

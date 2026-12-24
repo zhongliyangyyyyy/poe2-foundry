@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>P2F · PoE2 Foundry — 装备图鉴 & AI Agent</title>
 <link rel="icon" type="image/jpeg" href="/assets/p2f-icon-embossed.jpg" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   /* ==========================================================================
      PoE2 Foundry Workbench — Obsidian Foundry Design System (DESIGN.md)
@@ -737,7 +734,7 @@
     <div class="conv-list" id="conv-list"></div>
     <div class="conv-footer">
       <button class="btn btn-gold-outline" id="update-pill-btn" style="display:none;width:100%;font-size:12px" onclick="openSettings(true);switchSettingsPane('stats')">
-        发现新版本 · 一键更新
+        上游版本 · 手动更新
       </button>
       <button class="btn" style="width:100%" onclick="openSettings(true)">
         <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1529,7 +1526,7 @@
 
       <!-- Pane 1: 模型与 API -->
       <div class="settings-pane active" id="spane-api">
-        <div class="set-group-title" data-i18n="providersTitle">服务商（每个服务商各自独立保存 API Key，切换不会串用）</div>
+        <div class="set-group-title" data-i18n="providersTitle">服务商（Key 按地址隔离，仅当前页面有效）</div>
         <div class="presets" id="provider-chips"></div>
 
         <div class="provider-editor" id="provider-editor">
@@ -1592,7 +1589,7 @@
           </div>
         </details>
         <div id="api-key-block">
-          <label id="cfg-key-label">API Key（仅保存在本地浏览器）</label>
+          <label id="cfg-key-label">API Key（仅当前页面有效，刷新后清除）</label>
           <div style="display:flex;gap:6px;align-items:center">
             <input id="cfg-api-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="sk-..." style="flex:1;font-family:var(--font-mono)" />
             <button class="btn btn-icon" style="flex-shrink:0" onclick="toggleKeyVis()" title="显示/隐藏 API Key">
@@ -1640,7 +1637,7 @@
           它不改变模型能力，只决定<b>每轮带多少历史、单条工具结果最多留多长</b>：填小更快更省但长对话会被裁掉最早几轮（模型会收到「前文已省略」说明），填超服务商上限会直接 400。
           <br>
           顺带说明：<b>「（工具调用轮次超过上限…）」是本地轮次上限，不是 API 报错</b>，改法在
-          <a href="javascript:void(0)" onclick="switchSettingsPane('limits')">检索与返回上限</a> → 单 Agent 最大轮次。
+          <a href="#" onclick="event.preventDefault();switchSettingsPane('limits')">检索与返回上限</a> → 单 Agent 最大轮次。
         </div>
       </div>
 
@@ -1725,7 +1722,7 @@
 
       <!-- Pane 3: 本地数据与在线更新 -->
       <div class="settings-pane" id="spane-stats">
-        <div class="set-group-title" data-i18n="statsUpdateTitle">版本与一键在线更新（GitHub Releases）</div>
+        <div class="set-group-title" data-i18n="statsUpdateTitle">版本检查（GitHub Releases）</div>
         <div style="padding:12px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);display:flex;flex-direction:column;gap:10px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div style="font-size:13px">
@@ -1734,13 +1731,9 @@
             </div>
             <div style="display:flex;gap:6px">
               <button class="btn" id="upd-check-btn" onclick="checkAppUpdate(false)" data-i18n="checkUpdBtn">检查更新</button>
-              <button class="btn btn-primary" id="upd-apply-btn" style="display:none" onclick="applyAppUpdate()" data-i18n="applyUpdBtn">一键更新并重启</button>
             </div>
           </div>
-          <label style="display:flex;align-items:flex-start;gap:7px;margin:0;cursor:pointer;color:var(--muted);font-size:12px;line-height:1.5">
-            <input id="upd-preserve" type="checkbox" checked style="width:auto;margin-top:2px;flex-shrink:0" />
-            <span data-i18n="preserveFilesLabel">更新时保护我的个人文件（.env / 运行参数 / 暗金标签 / custom_logic.md）</span>
-          </label>
+          <div style="font-size:12px;color:var(--muted);line-height:1.5" data-i18n="manualUpdateHelp">只检查上游版本。安装更新请通过 Git 审查当前 fork 的变更，再手动重启。</div>
           <div id="upd-status" style="font-size:12px;color:var(--muted);line-height:1.55"></div>
           <div id="upd-notes" style="display:none;max-height:110px;overflow-y:auto;padding:8px 10px;background:var(--panel);border:1px solid var(--border-subtle);border-radius:6px;font-size:11.5px;color:var(--muted);white-space:pre-wrap;line-height:1.5"></div>
         </div>
@@ -1772,31 +1765,6 @@
       <div style="display:flex;align-items:center;gap:8px">
         <button class="btn btn-primary" onclick="saveRuntimeSettingsUI()" data-i18n="saveCloseBtn">保存参数并关闭</button>
       </div>
-    </div>
-  </div>
-</div>
-
-<!-- 发现新版本主动通告弹窗 -->
-<div class="modal-bg" id="update-announce-modal" onclick="if(event.target===this) dismissUpdateAnnounce()">
-  <div class="modal" style="max-width:520px">
-    <div class="modal-hdr">
-      <div style="display:flex;align-items:center;gap:10px">
-        <strong style="font-size:15px">发现新版本</strong>
-        <span id="upd-ann-ver" class="mono-num" style="font-size:12px;padding:2px 8px;border-radius:999px;background:var(--gold-tint);color:var(--gold-strong);border:1px solid var(--border)"></span>
-      </div>
-      <button class="btn btn-icon" onclick="dismissUpdateAnnounce()" title="稍后更新">
-        <svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div class="modal-body" style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
-      <div id="upd-ann-meta" style="font-size:13px;color:var(--ink);line-height:1.5"></div>
-      <div style="font-size:12px;color:var(--muted);font-weight:500">更新日志</div>
-      <div id="upd-ann-notes" style="max-height:240px;overflow-y:auto;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--ink);white-space:pre-wrap;line-height:1.6"></div>
-      <div style="font-size:11.5px;color:var(--muted)">更新期间会自动保留您的 API Key、运行参数、暗金标签与自定义逻辑文件。</div>
-    </div>
-    <div class="modal-ftr">
-      <button class="btn" onclick="dismissUpdateAnnounce()">稍后更新</button>
-      <button class="btn btn-primary" id="upd-ann-now-btn" onclick="confirmUpdateNow()">立即更新</button>
     </div>
   </div>
 </div>
@@ -1871,12 +1839,16 @@ const BUILTIN_PRESETS = {
 };
 
 /* ---- 服务商与 API Key 存储模型 ----
- * 每个服务商（内置或自定义）各占一个 Key 槽位：localStorage["poe2_provider_keys"] = {providerId: apiKey}
+ * 每个服务商（内置或自定义）各占一个 Key 槽位：仅在当前页面内存中按服务商及 Base URL 隔离
  * 自定义服务商定义存在 localStorage["poe2_custom_providers"]，当前选中项存在 localStorage["poe2_active_provider"]。
  * 只填了 Base URL、不属于任何服务商的手动配置，用 MANUAL_PROVIDER_ID 这个独立槽位。
  */
 const MANUAL_PROVIDER_ID = "__manual__";
-const LS_PROVIDER_KEYS = "poe2_provider_keys";
+const providerKeys = new Map();
+const visionKeys = new Map();
+let activeKeyUrl = "";
+let visionCredentialUrl = "";
+let PE_KEY_URL = "";
 const LS_CUSTOM_PROVIDERS = "poe2_custom_providers";
 const LS_ACTIVE_PROVIDER = "poe2_active_provider";
 
@@ -1958,7 +1930,7 @@ const UI_I18N = {
     thNotable: "核心天赋", thRecipe: "3 瓶液化情感配方", thPassiveEffect: "天赋效果",
     logicHint: "注入 AI System Prompt，保存后下一轮对话生效（output/custom_logic.md）", saveShortcutBtn: "保存 (⌘S)",
     resetDefaultsBtn: "恢复默认参数", saveCloseBtn: "保存参数并关闭",
-    providersTitle: "服务商（每个服务商各自独立保存 API Key，切换不会串用）",
+    providersTitle: "服务商（Key 按地址隔离，仅当前页面有效）",
     mainModelLabel: "主模型 Model（下拉选择或下方自定义）", fetchModelsBtn: "↻ 拉取接口可用模型",
     mainModelPh: "deepseek-v4-pro（也可手动输入任意模型名）",
     fastModelLabel: "快速模型 Fast Model（选填，多专家查库提速用，留空则全部用主模型）",
@@ -1978,9 +1950,9 @@ const UI_I18N = {
     limAnointsLabel: "涂油配方上限 (search_anoints)", limKeywordsLabel: "机制词典上限 (search_keywords)",
     limitsMechTitle: "确定性机制检索上限 (search_mechanism)",
     limMechUniquesLabel: "机制检索 · 暗金上限", limMechModsLabel: "机制检索 · 词缀上限", limMechSkillsLabel: "机制检索 · 技能上限",
-    statsUpdateTitle: "版本与一键在线更新（GitHub Releases）", curVerLabel: "当前版本：",
-    checkUpdBtn: "检查更新", applyUpdBtn: "一键更新并重启",
-    preserveFilesLabel: "更新时保护我的个人文件（.env / 运行参数 / 暗金标签 / custom_logic.md）",
+    statsUpdateTitle: "版本检查（GitHub Releases）", curVerLabel: "当前版本：",
+    checkUpdBtn: "检查更新",
+    manualUpdateHelp: "只检查上游版本。安装更新请通过 Git 审查当前 fork 的变更，再手动重启。",
     shortcutTitle: "桌面快捷启动", shortcutDesc: "自动识别 macOS / Windows / Linux，在桌面生成带 P2F 图标的启动快捷方式，双击即可打开工作台。",
     createShortcutBtn: "在桌面创建启动图标", statsDbTitle: "已加载本地数据库",
     statsBottomNote: "所有检索参数保存在 output/runtime_settings.json，修改后点击底部「保存参数」立即对下一轮对话生效。",
@@ -2089,7 +2061,7 @@ const UI_I18N = {
     thNotable: "Notable", thRecipe: "3-Emotion Recipe", thPassiveEffect: "Passive Effect",
     logicHint: "Injected into AI System Prompt on next turn after saving (output/custom_logic.md)", saveShortcutBtn: "Save (⌘S)",
     resetDefaultsBtn: "Reset Defaults", saveCloseBtn: "Save & Close",
-    providersTitle: "Providers (each provider stores its own API Key independently)",
+    providersTitle: "Providers (keys are bound to endpoints and cleared on reload)",
     mainModelLabel: "Primary Model (select or type custom name)", fetchModelsBtn: "↻ Fetch Models",
     mainModelPh: "e.g. gpt-5.4 / deepseek-v4-pro (custom name supported)",
     fastModelLabel: "Fast Model (optional, speeds up multi-expert search; blank = use primary)",
@@ -2109,9 +2081,9 @@ const UI_I18N = {
     limAnointsLabel: "Anoints Limit (search_anoints)", limKeywordsLabel: "Keywords Limit (search_keywords)",
     limitsMechTitle: "Deterministic Mechanism Search Limits (search_mechanism)",
     limMechUniquesLabel: "Mechanism · Uniques", limMechModsLabel: "Mechanism · Modifiers", limMechSkillsLabel: "Mechanism · Skills",
-    statsUpdateTitle: "Version & One-Click Update (GitHub Releases)", curVerLabel: "Current Version: ",
-    checkUpdBtn: "Check for Updates", applyUpdBtn: "Update & Restart",
-    preserveFilesLabel: "Preserve personal files (.env / runtime settings / unique tags / custom_logic.md)",
+    statsUpdateTitle: "Version Check (GitHub Releases)", curVerLabel: "Current Version: ",
+    checkUpdBtn: "Check for Updates",
+    manualUpdateHelp: "Check upstream versions only. Review changes in your fork with Git, then restart manually.",
     shortcutTitle: "Desktop Launcher Shortcut", shortcutDesc: "Create a desktop shortcut with the P2F icon for macOS / Windows / Linux.",
     createShortcutBtn: "Create Desktop Shortcut", statsDbTitle: "Loaded Local Database",
     statsBottomNote: "All parameters are saved in output/runtime_settings.json and take effect on the next turn.",
@@ -2220,7 +2192,7 @@ const UI_I18N = {
     thNotable: "核心天賦", thRecipe: "3 瓶液態情感配方", thPassiveEffect: "天賦效果",
     logicHint: "注入 AI System Prompt，儲存後下一輪對話生效（output/custom_logic.md）", saveShortcutBtn: "儲存 (⌘S)",
     resetDefaultsBtn: "恢復預設參數", saveCloseBtn: "儲存參數並關閉",
-    providersTitle: "服務商（每個服務商各自獨立儲存 API Key，切換不會串用）",
+    providersTitle: "服務商（Key 按網址隔離，重新整理後清除）",
     mainModelLabel: "主模型 Model（下拉選擇或下方自訂）", fetchModelsBtn: "↻ 拉取介面可用模型",
     mainModelPh: "deepseek-v4-pro（也可手動輸入任意模型名）",
     fastModelLabel: "快速模型 Fast Model（選填，多專家查庫提速用，留空則全部用主模型）",
@@ -2240,9 +2212,9 @@ const UI_I18N = {
     limAnointsLabel: "塗油配方上限 (search_anoints)", limKeywordsLabel: "機制詞典上限 (search_keywords)",
     limitsMechTitle: "確定性機制檢索上限 (search_mechanism)",
     limMechUniquesLabel: "機制檢索 · 傳奇上限", limMechModsLabel: "機制檢索 · 詞綴上限", limMechSkillsLabel: "機制檢索 · 技能上限",
-    statsUpdateTitle: "版本與一鍵線上更新（GitHub Releases）", curVerLabel: "目前版本：",
-    checkUpdBtn: "檢查更新", applyUpdBtn: "一鍵更新並重啟",
-    preserveFilesLabel: "更新時保護我的個人檔案（.env / 運行參數 / 傳奇標籤 / custom_logic.md）",
+    statsUpdateTitle: "版本檢查（GitHub Releases）", curVerLabel: "目前版本：",
+    checkUpdBtn: "檢查更新",
+    manualUpdateHelp: "僅檢查上游版本。請使用 Git 審查此分支的變更，再手動重新啟動。",
     shortcutTitle: "桌面快捷啟動", shortcutDesc: "自動識別 macOS / Windows / Linux，在桌面產生帶 P2F 圖示的啟動捷徑。",
     createShortcutBtn: "在桌面建立啟動圖示", statsDbTitle: "已載入本地資料庫",
     statsBottomNote: "所有參數儲存在 output/runtime_settings.json，修改後立即生效。",
@@ -2351,7 +2323,7 @@ const UI_I18N = {
     thNotable: "주요 패시브", thRecipe: "액체 감정 3개 조합", thPassiveEffect: "패시브 효과",
     logicHint: "저장 시 다음 대화부터 AI System Prompt에 반영됩니다 (output/custom_logic.md)", saveShortcutBtn: "저장 (⌘S)",
     resetDefaultsBtn: "기본값 복원", saveCloseBtn: "저장 후 닫기",
-    providersTitle: "공급자 (각 공급자별로 API Key가 독립 저장됩니다)",
+    providersTitle: "공급자 (키는 주소별로 분리되며 새로 고침 시 삭제됩니다)",
     mainModelLabel: "기본 모델 Model (선택 또는 직접 입력)", fetchModelsBtn: "↻ 모델 목록 불러오기",
     mainModelPh: "예: gpt-5.4 / deepseek-v4-pro (직접 입력 가능)",
     fastModelLabel: "빠른 모델 Fast Model (선택, 다중 전문가 가속용)",
@@ -2371,9 +2343,9 @@ const UI_I18N = {
     limAnointsLabel: "성유 레시피 상한 (search_anoints)", limKeywordsLabel: "키워드 상한 (search_keywords)",
     limitsMechTitle: "메커니즘 검색 상한 (search_mechanism)",
     limMechUniquesLabel: "메커니즘 · 고유 아이템", limMechModsLabel: "메커니즘 · 모드", limMechSkillsLabel: "메커니즘 · 스킬",
-    statsUpdateTitle: "버전 및 원클릭 업데이트 (GitHub Releases)", curVerLabel: "현재 버전: ",
-    checkUpdBtn: "업데이트 확인", applyUpdBtn: "업데이트 및 재시작",
-    preserveFilesLabel: "업데이트 시 개인 파일 보호 (.env / 설정 / 태그 / custom_logic.md)",
+    statsUpdateTitle: "버전 확인 (GitHub Releases)", curVerLabel: "현재 버전: ",
+    checkUpdBtn: "업데이트 확인",
+    manualUpdateHelp: "상위 버전만 확인합니다. Git으로 변경 사항을 검토하고 수동으로 다시 시작하세요.",
     shortcutTitle: "바탕화면 바로가기", shortcutDesc: "macOS / Windows / Linux 바탕화면에 P2F 아이콘 바로가기를 생성합니다.",
     createShortcutBtn: "바탕화면 바로가기 생성", statsDbTitle: "로드된 로컬 데이터베이스",
     statsBottomNote: "모든 설정은 output/runtime_settings.json에 저장되며 다음 대화부터 즉시 적용됩니다.",
@@ -2529,11 +2501,11 @@ function applyUiI18n(lang) {
       ? `Context Window = <b>the actual token budget this model accepts</b> (e.g. DeepSeek 128K, proxies 64K–128K, Qwen-Plus 1M, o3-mini 200K). ` +
         `It does not change model capability — it only controls <b>how much chat history and tool output is kept per turn</b>: smaller is faster/cheaper (older turns get trimmed), while exceeding the provider's real limit returns HTTP 400.<br>` +
         `Note: <b>"Tool call step limit reached" is a local step cap, not an API error</b> — adjust it in ` +
-        `<a href="javascript:void(0)" onclick="switchSettingsPane('limits')">Search &amp; Agent Limits</a> &rarr; Single Agent Max Steps.`
+        `<a href="#" onclick="event.preventDefault();switchSettingsPane('limits')">Search &amp; Agent Limits</a> &rarr; Single Agent Max Steps.`
       : `上下文窗口 = <b>这个模型真实能吃下的 token 数</b>（deepseek 128K、常见中转 64K～128K、qwen-plus 1M、o3-mini 200K）。` +
         `它不改变模型能力，只决定<b>每轮带多少历史、单条工具结果最多留多长</b>：填小更快更省但长对话会被裁掉最早几轮（模型会收到「前文已省略」说明），填超服务商上限会直接 400。<br>` +
         `顺带说明：<b>「（工具调用轮次超过上限…）」是本地轮次上限，不是 API 报错</b>，改法在 ` +
-        `<a href="javascript:void(0)" onclick="switchSettingsPane('limits')">检索与返回上限</a> → 单 Agent 最大轮次。`;
+        `<a href="#" onclick="event.preventDefault();switchSettingsPane('limits')">检索与返回上限</a> → 单 Agent 最大轮次。`;
   }
   const oauthTitle = document.getElementById("oauth-title");
   if (oauthTitle) oauthTitle.textContent = isEn ? "Sign in with ChatGPT (Official OAuth)" : "Sign in with ChatGPT（官方 OAuth）";
@@ -2682,7 +2654,12 @@ const elVisionModel = document.getElementById("cfg-vision-model");
 const elVisionBaseUrl = document.getElementById("cfg-vision-base-url");
 const elVisionApiKey = document.getElementById("cfg-vision-api-key");
 const visionProtocol = document.getElementById('cfg-vision-protocol');
-function visionKey(){return 'p2f.vision.'+ACTIVE_PROVIDER+':'+normalizeUrl(elUrl.value).split('?')[0]}
+function visionKey(){return 'p2f.vision.'+ACTIVE_PROVIDER+':'+normalizeUrl(elUrl.value)}
+function selectedVisionEndpoint(){return normalizeUrl(elVisionBaseUrl.value || elUrl.value)}
+function visionCredentialKey(){return JSON.stringify([visionKey(), selectedVisionEndpoint()])}
+function visionKeyForRequest(){
+  return visionCredentialUrl && visionCredentialUrl === selectedVisionEndpoint() ? elVisionApiKey.value.trim() : "";
+}
 function syncVisionProtocolDisabled(){
   const usesDedicated = !!(elVisionBaseUrl.value.trim() || elVisionApiKey.value.trim());
   visionProtocol.disabled = (ACTIVE_PROVIDER === 'chatgpt_oauth') && !usesDedicated;
@@ -2692,17 +2669,26 @@ function loadVisionSettings(){
   let cfg={};try{cfg=JSON.parse(localStorage.getItem(visionKey())||'{}')||{}}catch{}
   elVisionModel.value=cfg.model||'';
   elVisionBaseUrl.value=cfg.baseUrl||'';
-  elVisionApiKey.value=cfg.apiKey||'';
+  visionCredentialUrl=selectedVisionEndpoint();
+  elVisionApiKey.value=visionKeys.get(visionCredentialKey())||'';
   visionProtocol.value=cfg.protocol||'openai-chat';
   syncVisionProtocolDisabled();
 }
 function saveVisionSettings(){
+  const endpoint=selectedVisionEndpoint();
+  if(endpoint!==visionCredentialUrl){
+    visionCredentialUrl=endpoint;
+    elVisionApiKey.value=visionKeys.get(visionCredentialKey())||'';
+  }
+  if(endpoint) {
+    if(elVisionApiKey.value.trim()) visionKeys.set(visionCredentialKey(),elVisionApiKey.value.trim());
+    else visionKeys.delete(visionCredentialKey());
+  }
   syncVisionProtocolDisabled();
   try{localStorage.setItem(visionKey(),JSON.stringify({
     model:elVisionModel.value.trim(),
     protocol:visionProtocol.value,
     baseUrl:elVisionBaseUrl.value.trim(),
-    apiKey:elVisionApiKey.value.trim(),
   }))}catch{}
 }
 visionProtocol.onchange=saveVisionSettings;
@@ -2716,10 +2702,10 @@ const elScroll = document.getElementById("chat-scroll");
 const elTooltip = document.getElementById("hover-tooltip");
 
 function escHtml(s) {
-  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 function escAttr(s) {
-  return escHtml(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return escHtml(s);
 }
 
 function renderModelSelect(models, currentVal) {
@@ -2746,7 +2732,16 @@ function onModelSelectChange() {
 
 /* ==================== 服务商 / API Key 归属 ==================== */
 function normalizeUrl(u) {
-  return String(u || "").trim().replace(/\/+$/, "").toLowerCase();
+  const raw = String(u || "").trim();
+  if (!/^https?:\/\//i.test(raw) || /[\s\\?#]/.test(raw)) return "";
+  try {
+    const parsed = new URL(raw);
+    if (parsed.username || parsed.password || !(
+      parsed.protocol === "https:" ||
+      (parsed.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))
+    )) return "";
+    return parsed.origin + parsed.pathname.replace(/\/+$/, "");
+  } catch (_) { return ""; }
 }
 
 function loadCustomProviders() {
@@ -2797,37 +2792,57 @@ function providerByUrl(url) {
   return providerList().find(p => p.url && normalizeUrl(p.url) === u) || null;
 }
 
-function loadProviderKeys() {
+function clearLegacyCredentials() {
+  // Older versions saved plaintext credentials. Discard them and keep non-secret settings.
   try {
-    const v = JSON.parse(localStorage.getItem(LS_PROVIDER_KEYS) || "{}");
-    return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
-  } catch (_) {
-    return {};
-  }
-}
-
-function saveProviderKeys(map) {
-  try {
-    localStorage.setItem(LS_PROVIDER_KEYS, JSON.stringify(map));
+    const names = Object.keys(localStorage);
+    localStorage.removeItem("poe2_api_key");
+    localStorage.removeItem("poe2_provider_keys");
+    for (const name of names) {
+      if (!name.startsWith("p2f.vision.")) continue;
+      try {
+        const cfg = JSON.parse(localStorage.getItem(name));
+        if (cfg && typeof cfg === "object" && "apiKey" in cfg) {
+          delete cfg.apiKey;
+          localStorage.setItem(name, JSON.stringify(cfg));
+        }
+      } catch (_) { localStorage.removeItem(name); }
+    }
   } catch (_) {}
 }
 
-function keyFor(id) {
-  const map = loadProviderKeys();
-  return typeof map[id] === "string" ? map[id] : "";
+clearLegacyCredentials();
+
+function providerUrl(id) {
+  return id === ACTIVE_PROVIDER ? elUrl.value : (getProvider(id)?.url || "");
 }
 
-function setKeyFor(id, key) {
-  const map = loadProviderKeys();
-  const val = String(key || "").trim();
-  if (val) map[id] = val;
-  else delete map[id];
-  saveProviderKeys(map);
+function keyFor(id, url = providerUrl(id)) {
+  const endpoint = normalizeUrl(url);
+  const record = providerKeys.get(id);
+  return endpoint && record?.url === endpoint ? record.key : "";
 }
 
-/* 把输入框里当前的 Key 写回「它所属的服务商」槽位 */
+function setKeyFor(id, key, url = providerUrl(id)) {
+  const value = String(key || "").trim();
+  const endpoint = normalizeUrl(url);
+  if (value && endpoint) providerKeys.set(id, {url: endpoint, key: value});
+  else providerKeys.delete(id);
+}
+
 function storeActiveKey() {
-  setKeyFor(ACTIVE_PROVIDER, elKey.value);
+  if (activeKeyUrl && activeKeyUrl === normalizeUrl(elUrl.value)) {
+    setKeyFor(ACTIVE_PROVIDER, elKey.value, activeKeyUrl);
+  }
+}
+
+function loadActiveKey() {
+  activeKeyUrl = normalizeUrl(elUrl.value);
+  elKey.value = keyFor(ACTIVE_PROVIDER, activeKeyUrl);
+}
+
+function apiKeyForRequest() {
+  return activeKeyUrl && activeKeyUrl === normalizeUrl(elUrl.value) ? elKey.value.trim() : "";
 }
 
 function activeProviderInfo() {
@@ -2844,30 +2859,29 @@ function renderProviderChips() {
   const box = document.getElementById("provider-chips");
   if (!box) return;
   const isEn = ACTIVE_LANG === "us";
-  const keys = loadProviderKeys();
   const html = providerList().map(p => {
     const active = p.id === ACTIVE_PROVIDER;
-    const hasKey = p.isOAuth ? !!CHATGPT_OAUTH_STATE.logged_in : !!(keys[p.id] || "").trim();
+    const hasKey = p.isOAuth ? !!CHATGPT_OAUTH_STATE.logged_in : !!keyFor(p.id);
     const cls = "btn provider-chip" + (active ? " chip-active" : "") + (hasKey ? " has-key" : "");
     const plbl = providerLabel(p);
     const tip = p.isOAuth
       ? `${plbl} · ${CHATGPT_OAUTH_STATE.logged_in ? (isEn ? "Signed in" : "已登录") : (isEn ? "Not signed in" : "未登录")}`
       : `${plbl} · ${p.url || (isEn ? "No Base URL" : "未设置 Base URL")} · ${hasKey ? (isEn ? "Key saved" : "已保存 Key") : (isEn ? "No key" : "未保存 Key")}`;
-    const main = `<button class="${cls}" onclick="applyProvider('${p.id}')" title="${escAttr(tip)}">` +
+    const main = `<button class="${cls}" data-action-id="${escAttr(p.id)}" onclick="applyProvider(this.dataset.actionId)" title="${escAttr(tip)}">` +
       `${escHtml(plbl)}<span class="chip-dot"></span></button>`;
     if (!p.custom) return main;
     const pen = `<svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
     const cross = `<svg class="ic" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
     return `<span class="chip-wrap">${main}` +
-      `<button class="btn btn-icon chip-mini" onclick="editProvider('${p.id}')" title="${isEn ? "Edit provider" : "编辑该服务商"}">${pen}</button>` +
-      `<button class="btn btn-icon chip-mini" onclick="deleteProvider('${p.id}')" title="${isEn ? "Delete provider" : "删除该服务商"}">${cross}</button></span>`;
+      `<button class="btn btn-icon chip-mini" data-action-id="${escAttr(p.id)}" onclick="editProvider(this.dataset.actionId)" title="${isEn ? "Edit provider" : "编辑该服务商"}">${pen}</button>` +
+      `<button class="btn btn-icon chip-mini" data-action-id="${escAttr(p.id)}" onclick="deleteProvider(this.dataset.actionId)" title="${isEn ? "Delete provider" : "删除该服务商"}">${cross}</button></span>`;
   }).join("");
-  const manualHasKey = !!(keys[MANUAL_PROVIDER_ID] || "").trim();
+  const manualHasKey = !!keyFor(MANUAL_PROVIDER_ID);
   const manualCls = "btn provider-chip" +
     (ACTIVE_PROVIDER === MANUAL_PROVIDER_ID ? " chip-active" : "") +
     (manualHasKey ? " has-key" : "");
   const t = UI_I18N[ACTIVE_LANG] || UI_I18N.cn;
-  const manualChip = `<button class="${manualCls}" onclick="applyProvider('${MANUAL_PROVIDER_ID}')" ` +
+  const manualChip = `<button class="${manualCls}" data-action-id="${escAttr(MANUAL_PROVIDER_ID)}" onclick="applyProvider(this.dataset.actionId)" ` +
     `title="Manual Base URL">${escHtml(t.manualUrlBtn)}<span class="chip-dot"></span></button>`;
   box.innerHTML = html + manualChip +
     `<button class="btn btn-gold-outline" onclick="openProviderEditor()">${escHtml(t.addCustomProvBtn)}</button>`;
@@ -2890,8 +2904,8 @@ function updateProviderLabels() {
   const lb = document.getElementById("cfg-key-label");
   if (lb) {
     lb.textContent = isEn
-      ? `API Key (Current provider: ${p.label}, stored locally in browser)`
-      : `API Key（当前服务商：${p.label}，仅保存在本地浏览器）`;
+      ? `API Key (Current provider: ${p.label}, kept only until this page reloads)`
+      : `API Key（当前服务商：${p.label}，仅当前页面有效，刷新后清除）`;
   }
   if (elKey) elKey.placeholder = isEn ? `sk-... (${p.label} only)` : `sk-...（${p.label} 专用）`;
   const hint = document.getElementById("key-hint");
@@ -2924,23 +2938,19 @@ function applyProvider(id) {
     renderModelSelect(models, elModel.value);
     document.getElementById("models-status").textContent = "";
   }
-  elKey.value = keyFor(id);
+  loadActiveKey();
   loadVisionSettings();
   saveCfg();
 }
 
 /* 手动改 Base URL：若正好等于某个服务商的地址，就切到那个服务商（连同它的 Key） */
 function onBaseUrlInput() {
+  // The input event fires after URL changes. Never associate its previous key with the new URL.
   const match = providerByUrl(elUrl.value);
-  if (match && match.id !== ACTIVE_PROVIDER) {
-    storeActiveKey();
-    ACTIVE_PROVIDER = match.id;
-    try { localStorage.setItem(LS_ACTIVE_PROVIDER, ACTIVE_PROVIDER); } catch (_) {}
-    elKey.value = keyFor(ACTIVE_PROVIDER);
-  }
+  ACTIVE_PROVIDER = match ? match.id : MANUAL_PROVIDER_ID;
+  loadActiveKey();
   saveCfg();
 }
-
 /* ==================== 自定义服务商编辑器 ==================== */
 function openProviderEditor(id) {
   PE_EDITING_ID = id || "";
@@ -2950,15 +2960,26 @@ function openProviderEditor(id) {
   document.getElementById("pe-url").value = p ? p.url : "";
   document.getElementById("pe-model").value = p ? (p.model || "") : "";
   document.getElementById("pe-models").value = p ? (p.models || []).join(", ") : "";
-  document.getElementById("pe-key").value = p ? keyFor(p.id) : "";
+  PE_KEY_URL = normalizeUrl(document.getElementById("pe-url").value);
+  document.getElementById("pe-key").value = p ? keyFor(p.id, p.url) : "";
   document.getElementById("pe-status").textContent = "";
   document.getElementById("pe-test-btn").disabled = false;
   document.getElementById("provider-editor").style.display = "block";
   document.getElementById("pe-label").focus();
 }
 
+document.getElementById("pe-url").addEventListener("input", () => {
+  const endpoint = normalizeUrl(document.getElementById("pe-url").value);
+  if (endpoint !== PE_KEY_URL) {
+    PE_KEY_URL = endpoint;
+    document.getElementById("pe-key").value = "";
+  }
+});
+
 function closeProviderEditor() {
   PE_EDITING_ID = "";
+  PE_KEY_URL = "";
+  document.getElementById("pe-key").value = "";
   document.getElementById("provider-editor").style.display = "none";
 }
 
@@ -2974,16 +2995,16 @@ async function testProviderEditor() {
   const st = document.getElementById("pe-status");
   const btn = document.getElementById("pe-test-btn");
   const url = document.getElementById("pe-url").value.trim();
-  const key = document.getElementById("pe-key").value.trim();
+  const key = normalizeUrl(url) === PE_KEY_URL ? document.getElementById("pe-key").value.trim() : "";
   const modelsInput = document.getElementById("pe-models");
-  if (!url) { st.innerHTML = '<span style="color:var(--danger)">请先填写 Base URL</span>'; return; }
+  if (!normalizeUrl(url)) { st.textContent = "请填写 HTTPS 或本机回环 HTTP Base URL"; return; }
   btn.disabled = true;
   st.textContent = "正在连接接口…";
   try {
     const res = await fetch("/api/models", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ base_url: url, api_key: key }),
+      body: JSON.stringify({ base_url: normalizeUrl(url), api_key: key }),
     }).then(r => r.json());
     if (res.error) {
       st.innerHTML = `<span style="color:var(--danger)">${escHtml(res.error)}</span>`;
@@ -3007,11 +3028,11 @@ function saveProviderEditor() {
   const url = document.getElementById("pe-url").value.trim();
   const model = document.getElementById("pe-model").value.trim();
   const models = parseModelList(document.getElementById("pe-models").value);
-  const key = document.getElementById("pe-key").value.trim();
+  const key = normalizeUrl(url) === PE_KEY_URL ? document.getElementById("pe-key").value.trim() : "";
   if (!label) { st.innerHTML = '<span style="color:var(--danger)">请填写服务商名称</span>'; return; }
   if (!url) { st.innerHTML = '<span style="color:var(--danger)">请填写 Base URL</span>'; return; }
-  if (!/^https?:\/\//i.test(url)) {
-    st.innerHTML = '<span style="color:var(--danger)">Base URL 需要以 http:// 或 https:// 开头</span>';
+  if (!normalizeUrl(url)) {
+    st.innerHTML = '<span style="color:var(--danger)">Base URL 必须使用 HTTPS 或本机回环 HTTP</span>';
     return;
   }
   const editingId = PE_EDITING_ID;
@@ -3020,18 +3041,21 @@ function saveProviderEditor() {
     st.innerHTML = `<span style="color:var(--danger)">已有同名服务商「${escHtml(dup.label)}」，换个名字吧</span>`;
     return;
   }
+  storeActiveKey();
   loadCustomProviders();
   let id = editingId;
   if (editingId) {
     const idx = CUSTOM_PROVIDERS.findIndex(p => p.id === editingId);
     if (idx < 0) { st.innerHTML = '<span style="color:var(--danger)">这个服务商已经被删除了，请重新添加</span>'; return; }
+    if (normalizeUrl(CUSTOM_PROVIDERS[idx].url) !== normalizeUrl(url)) providerKeys.delete(id);
     CUSTOM_PROVIDERS[idx] = { ...CUSTOM_PROVIDERS[idx], label, url, model, models };
   } else {
     id = genProviderId();
     CUSTOM_PROVIDERS.push({ id, label, url, model, models });
   }
   persistCustomProviders();
-  if (key) setKeyFor(id, key);   // 留空 = 保留原有 Key
+  if (ACTIVE_PROVIDER === id) { activeKeyUrl = ""; elKey.value = ""; }
+  if (key) setKeyFor(id, key, url); // Preserve an existing key only for the unchanged endpoint.
   closeProviderEditor();
   applyProvider(id);
 }
@@ -3173,8 +3197,8 @@ async function fetchRemoteModels() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         lang: ACTIVE_LANG,
-        base_url: elUrl.value.trim(),
-        api_key: isOAuth ? SIWC_SENTINEL : elKey.value.trim(),
+        base_url: normalizeUrl(elUrl.value) || elUrl.value.trim(),
+        api_key: isOAuth ? SIWC_SENTINEL : apiKeyForRequest(),
         auth_mode: isOAuth ? "chatgpt_oauth" : "api_key",
       }),
     }).then(r => r.json());
@@ -3665,7 +3689,7 @@ function renderBosses() {
   document.getElementById("mb-meta").textContent = t.mbMetaFmt(filtered.length, BOSSES_LIST.length);
   document.getElementById("mb-tbody").innerHTML = filtered.map(b => {
     const dropsHtml = (b.drops || []).length
-      ? b.drops.map(d => `<span class="tag-pill" style="cursor:pointer;color:var(--gold-strong);border-color:var(--gold-border)" onclick="openUniqueByName('${escAttr(d.name)}')">${escHtml(d.name)}${d.base_type ? ` (${escHtml(d.base_type)})` : ""}</span>`).join(" ")
+      ? b.drops.map(d => `<span class="tag-pill" style="cursor:pointer;color:var(--gold-strong);border-color:var(--gold-border)" data-action-id="${escAttr(d.name)}" onclick="openUniqueByName(this.dataset.actionId)">${escHtml(d.name)}${d.base_type ? ` (${escHtml(d.base_type)})` : ""}</span>`).join(" ")
       : `<span style="color:var(--muted)">—</span>`;
     return `<tr>
       <td><div style="font-weight:600;color:var(--gold-strong)">${escHtml(b.name)}</div><div style="font-size:11px;color:var(--muted)">${escHtml(b.english_name || "")}</div></td>
@@ -3873,12 +3897,7 @@ async function init() {
       ? urlProvider.id
       : (savedProv ? savedProviderId : MANUAL_PROVIDER_ID);
   }
-  // 旧版只存了一个 Key，迁移到当前服务商名下后再删掉旧键，避免继续串用
-  let legacyKey = "";
-  try { legacyKey = localStorage.getItem("poe2_api_key") || ""; } catch (_) {}
-  if (legacyKey && !keyFor(ACTIVE_PROVIDER).trim()) setKeyFor(ACTIVE_PROVIDER, legacyKey);
-  try { localStorage.removeItem("poe2_api_key"); } catch (_) {}
-  elKey.value = keyFor(ACTIVE_PROVIDER);
+  loadActiveKey();
   loadVisionSettings();
   renderModelSelect(detectPresetModels(elUrl.value), elModel.value);
   renderProviderChips();
@@ -3917,14 +3936,10 @@ async function init() {
   if (urlParams.get("settings") === "1") {
     openSettings(true);
   }
-  checkAppUpdate(true);
 }
-
-let LAST_UPDATE_INFO = null;
 
 async function checkAppUpdate(silent = false) {
   const btn = document.getElementById("upd-check-btn");
-  const applyBtn = document.getElementById("upd-apply-btn");
   const badge = document.getElementById("upd-latest-badge");
   const st = document.getElementById("upd-status");
   const notes = document.getElementById("upd-notes");
@@ -3935,7 +3950,6 @@ async function checkAppUpdate(silent = false) {
 
   try {
     const info = await fetch("/api/update_check").then(r => r.json());
-    LAST_UPDATE_INFO = info;
     if (!info.ok) {
       if (!silent && st) st.innerHTML = `<span style="color:var(--danger)">${escHtml(info.error || "检查失败")}</span>`;
       return;
@@ -3943,24 +3957,19 @@ async function checkAppUpdate(silent = false) {
     document.getElementById("upd-cur-ver").textContent = "v" + info.current_version;
     if (info.has_update) {
       badge.innerHTML = `→ 最新 <strong style="color:var(--ok)">v${escHtml(info.latest_version)}</strong>`;
-      applyBtn.style.display = "inline-flex";
       const sizeMb = info.asset_size ? `（约 ${(info.asset_size / 1048576).toFixed(1)} MB）` : "";
-      st.innerHTML = `发现新版本 <strong>${escHtml(info.release_name)}</strong>${sizeMb}，点击「一键更新并重启」自动升级，或前往 <a href="${escAttr(info.release_url)}" target="_blank" style="color:var(--gold-strong)">GitHub Release</a>。`;
+      st.innerHTML = `发现新版本 <strong>${escHtml(info.release_name)}</strong>${sizeMb}。请通过 Git 审查并更新当前 fork，再手动重启。`;
       if (info.release_notes) {
         notes.style.display = "block";
         notes.textContent = info.release_notes;
       }
       if (pill) {
         pill.style.display = "inline-flex";
-        pill.textContent = `发现新版 v${info.latest_version} · 一键更新`;
-      }
-      if (silent && sessionStorage.getItem("poe2_later_ver") !== info.latest_version) {
-        openUpdateAnnounceModal(info);
+        pill.textContent = `上游有新版 v${info.latest_version} · 手动更新`;
       }
     } else {
       const t = UI_I18N[ACTIVE_LANG] || UI_I18N.cn;
       badge.innerHTML = `<span class="badge-ok">${escHtml(t.upToDateFmt(info.latest_version))}</span>`;
-      applyBtn.style.display = "none";
       notes.style.display = "none";
       if (!silent) st.innerHTML = `<span class="badge-ok">✓</span>`;
       if (pill) pill.style.display = "none";
@@ -3970,39 +3979,6 @@ async function checkAppUpdate(silent = false) {
   } finally {
     if (!silent && btn) btn.disabled = false;
   }
-}
-
-function openUpdateAnnounceModal(info) {
-  const modal = document.getElementById("update-announce-modal");
-  if (!modal || !info) return;
-  const verEl = document.getElementById("upd-ann-ver");
-  const metaEl = document.getElementById("upd-ann-meta");
-  const notesEl = document.getElementById("upd-ann-notes");
-  if (verEl) verEl.textContent = `v${info.current_version} → v${info.latest_version}`;
-  if (metaEl) {
-    const sizeMb = info.asset_size ? ` · 约 ${(info.asset_size / 1048576).toFixed(1)} MB` : "";
-    metaEl.innerHTML = `<strong>${escHtml(info.release_name || ("v" + info.latest_version))}</strong><span style="color:var(--muted)">${escHtml(sizeMb)}</span>`;
-  }
-  if (notesEl) {
-    notesEl.textContent = (info.release_notes || "").trim() || "暂无详细更新日志，可点击下方「立即更新」或前往 GitHub Release 查看。";
-  }
-  modal.classList.add("open");
-}
-
-function dismissUpdateAnnounce() {
-  const modal = document.getElementById("update-announce-modal");
-  if (modal) modal.classList.remove("open");
-  if (LAST_UPDATE_INFO && LAST_UPDATE_INFO.latest_version) {
-    try { sessionStorage.setItem("poe2_later_ver", LAST_UPDATE_INFO.latest_version); } catch (e) {}
-  }
-}
-
-function confirmUpdateNow() {
-  const modal = document.getElementById("update-announce-modal");
-  if (modal) modal.classList.remove("open");
-  openSettings(true);
-  switchSettingsPane("stats");
-  applyAppUpdate();
 }
 
 async function createDesktopShortcut() {
@@ -4025,75 +4001,6 @@ async function createDesktopShortcut() {
     if (st) st.innerHTML = `<span style="color:var(--danger)">创建失败：${escHtml(e.message)}</span>`;
   } finally {
     if (btn) btn.disabled = false;
-  }
-}
-
-async function applyAppUpdate() {
-  const applyBtn = document.getElementById("upd-apply-btn");
-  const checkBtn = document.getElementById("upd-check-btn");
-  const st = document.getElementById("upd-status");
-  const preserve = document.getElementById("upd-preserve").checked;
-
-  applyBtn.disabled = true;
-  checkBtn.disabled = true;
-  st.textContent = "正在启动更新任务…";
-
-  try {
-    const startRes = await fetch("/api/update_apply", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        download_url: LAST_UPDATE_INFO ? LAST_UPDATE_INFO.download_url : "",
-        preserve_user_files: preserve,
-      }),
-    }).then(r => r.json());
-
-    if (!startRes.ok) {
-      st.innerHTML = `<span style="color:var(--danger)">${escHtml(startRes.error || "启动更新失败")}</span>`;
-      applyBtn.disabled = false;
-      checkBtn.disabled = false;
-      return;
-    }
-
-    const timer = setInterval(async () => {
-      try {
-        const s = await fetch("/api/update_status").then(r => r.json());
-        if (s.status) st.textContent = s.status;
-        if (s.error) {
-          clearInterval(timer);
-          st.innerHTML = `<span style="color:var(--danger)">更新失败：${escHtml(s.error)}</span>`;
-          applyBtn.disabled = false;
-          checkBtn.disabled = false;
-          return;
-        }
-        if (s.done) {
-          clearInterval(timer);
-          st.innerHTML = `<span class="badge-ok">${escHtml(s.status || "更新完成，正在自动刷新页面…")}</span>`;
-          // 等待后端热重启完成后自动刷新页面
-          let retries = 0;
-          const waitAlive = setInterval(async () => {
-            retries++;
-            try {
-              const r = await fetch("/api/config", { cache: "no-store" });
-              if (r.ok && retries >= 2) {
-                clearInterval(waitAlive);
-                location.reload();
-              }
-            } catch (_) {}
-            if (retries > 25) {
-              clearInterval(waitAlive);
-              st.innerHTML = `<span class="badge-ok">更新已完成，请手动刷新页面。</span>`;
-            }
-          }, 800);
-        }
-      } catch (_) {
-        // 服务正在重启瞬间可能短暂断连，继续等待恢复
-      }
-    }, 600);
-  } catch (e) {
-    st.innerHTML = `<span style="color:var(--danger)">更新请求异常：${escHtml(e.message)}</span>`;
-    applyBtn.disabled = false;
-    checkBtn.disabled = false;
   }
 }
 
@@ -4317,13 +4224,13 @@ function renderConvBar() {
   list.innerHTML = conversations.map(c => {
     const shown = displayConvTitle(c.title);
     return `
-    <div class="conv-item ${c.id === activeConvId ? "active" : ""}" onclick="switchConversation('${escAttr(c.id)}')" ondblclick="renameConversation('${escAttr(c.id)}', event)" title="${escAttr(shown + dblHint)}">
+    <div class="conv-item ${c.id === activeConvId ? "active" : ""}" data-action-id="${escAttr(c.id)}" onclick="switchConversation(this.dataset.actionId)" ondblclick="renameConversation(this.dataset.actionId, event)" title="${escAttr(shown + dblHint)}">
       <span class="conv-item-title">${escHtml(shown)}</span>
       <span class="conv-item-actions">
-        <button class="conv-icon-btn" title="${escAttr(renameLbl)}" onclick="renameConversation('${escAttr(c.id)}', event)">
+        <button class="conv-icon-btn" title="${escAttr(renameLbl)}" data-action-id="${escAttr(c.id)}" onclick="renameConversation(this.dataset.actionId, event)">
           <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
         </button>
-        <button class="conv-icon-btn del" title="${escAttr(delLbl)}" onclick="deleteConversation('${escAttr(c.id)}', event)">
+        <button class="conv-icon-btn del" title="${escAttr(delLbl)}" data-action-id="${escAttr(c.id)}" onclick="deleteConversation(this.dataset.actionId, event)">
           <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </span>
@@ -4488,7 +4395,7 @@ function highlightModLine(text, keywordsUsed, grantedSkills) {
     if (!sk.name || !sk.slug) return;
     const escName = escHtml(sk.name);
     out = out.split(escName).join(
-      `${sk.icon_web_path ? `<img class="poe-skill-icon" src="${escAttr(sk.icon_web_path)}" /> ` : ""}<span class="skill-hover" onclick="openSkillDetail('${escAttr(sk.slug)}')" title="点击进入「${escAttr(sk.name)}」完整详情页">${escName}</span>`
+      `${sk.icon_web_path ? `<img class="poe-skill-icon" src="${escAttr(sk.icon_web_path)}" /> ` : ""}<span class="skill-hover" data-action-id="${escAttr(sk.slug)}" onclick="openSkillDetail(this.dataset.actionId)" title="点击进入「${escAttr(sk.name)}」完整详情页">${escName}</span>`
     );
   });
   // 2. 高亮机制关键词（单次正则替换，避免短词二次替换进 data-kw 属性破坏 HTML）
@@ -4561,11 +4468,11 @@ function renderDetailTagRow(slug, tags) {
   const s = escAttr(slug);
   const t = UI_I18N[ACTIVE_LANG] || UI_I18N.cn;
   const pills = tags.map(tag =>
-    `<span class="utag">${escHtml(tag)}<button onclick="removeDetailTag('${s}', ${escAttr(JSON.stringify(tag))})">×</button></span>`
+    `<span class="utag">${escHtml(tag)}<button data-action-id="${s}" data-tag="${escAttr(tag)}" onclick="removeDetailTag(this.dataset.actionId, this.dataset.tag)">×</button></span>`
   ).join("");
   return pills +
-    `<input class="utag-input" list="custom-tag-list" placeholder="${escAttr(t.addTagPh)}" onkeydown="if(event.key==='Enter'){addDetailTag('${s}', this)}" />` +
-    `<button class="btn" style="padding:3px 9px;border-radius:99px" onclick="addDetailTag('${s}', this.previousElementSibling)">${escHtml(t.addTagBtn)}</button>`;
+    `<input class="utag-input" list="custom-tag-list" placeholder="${escAttr(t.addTagPh)}" data-action-id="${s}" onkeydown="if(event.key==='Enter'){addDetailTag(this.dataset.actionId, this)}" />` +
+    `<button class="btn" style="padding:3px 9px;border-radius:99px" data-action-id="${s}" onclick="addDetailTag(this.dataset.actionId, this.previousElementSibling)">${escHtml(t.addTagBtn)}</button>`;
 }
 
 async function saveDetailTags(slug, newTags) {
@@ -4625,7 +4532,7 @@ async function runUniqueSearch() {
       ? `<div style="margin-top:3px;font-size:11px;color:var(--muted)">${ACTIVE_LANG === "us" ? `+${totalMods - 3} more mods (hover for all)` : `还有 ${totalMods - 3} 条词缀（悬浮查看全部）`}</div>`
       : "";
     return `
-    <div class="u-list-card" data-unique-slug="${escAttr(u.slug)}" onclick="openUniqueDetail('${escAttr(u.slug)}')">
+    <div class="u-list-card" data-unique-slug="${escAttr(u.slug)}" data-action-id="${escAttr(u.slug)}" onclick="openUniqueDetail(this.dataset.actionId)">
       ${u.image_web_path ? `<img class="u-list-img" src="${escAttr(u.image_web_path)}" loading="lazy" />` : ""}
       <div style="min-width:0;flex:1">
         <div class="u-list-name">${escHtml(u.name)}</div>
@@ -4683,7 +4590,7 @@ function filterSupGrid(query) {
   const grid = document.getElementById("sup-grid-body");
   if (!grid) return;
   grid.innerHTML = list.map(x => `
-    <div class="sup-item" onclick="openSkillDetail('${escAttr(x.slug)}')">
+    <div class="sup-item" data-action-id="${escAttr(x.slug)}" onclick="openSkillDetail(this.dataset.actionId)">
       ${x.icon_web_path ? `<img src="${escAttr(x.icon_web_path)}" loading="lazy" />` : ""}
       <div style="min-width:0">
         <div style="color:#7be3db;font-weight:600">${escHtml(x.name)}</div>
@@ -4742,7 +4649,7 @@ async function openSkillDetail(slug) {
           ${rec.map(r => `
             <div class="rec-tier-row">
               <span class="rec-tier-badge">T${escHtml(r.tier)}</span>
-              <div style="flex:1">${r.gems.map(g => `<span class="rec-gem-chip" onclick="openSkillDetail('${escAttr(g.slug)}')">${escHtml(g.name)}</span>`).join("")}</div>
+              <div style="flex:1">${r.gems.map(g => `<span class="rec-gem-chip" data-action-id="${escAttr(g.slug)}" onclick="openSkillDetail(this.dataset.actionId)">${escHtml(g.name)}</span>`).join("")}</div>
             </div>`).join("")}
         </div>
       </div>` : ""}
@@ -4842,7 +4749,7 @@ function resetSkillFilters() {
 
 function skillCardHtml(sk) {
   return `
-    <div class="u-list-card" onclick="openSkillDetail('${escAttr(sk.slug)}')">
+    <div class="u-list-card" data-action-id="${escAttr(sk.slug)}" onclick="openSkillDetail(this.dataset.actionId)">
       ${sk.icon_web_path ? `<img class="u-list-img" src="${escAttr(sk.icon_web_path)}" loading="lazy" />` : ""}
       <div style="min-width:0;flex:1">
         <div class="u-list-name" style="color:#54e1d6">${escHtml(sk.name)} <span style="font-size:11px;color:var(--muted);font-weight:400">${escHtml(sk.type_line || sk.category)}</span></div>
@@ -5136,13 +5043,13 @@ function linkifyEntitiesInHtml(htmlStr, mentionedUniques, mentionedSkills, menti
       if (!seg.includes(en)) continue;
       let replacement = "";
       if (ent.type === "unique") {
-        replacement = `<a class="unique-ref" data-unique-slug="${escAttr(ent.slug)}" href="javascript:void(0)" onclick="openUniqueDetail('${escAttr(ent.slug)}')" title="点击在右侧查看暗金「${escAttr(ent.name)}」">${en}</a>`;
+        replacement = `<a class="unique-ref" data-unique-slug="${escAttr(ent.slug)}" href="#" data-action-id="${escAttr(ent.slug)}" onclick="event.preventDefault();openUniqueDetail(this.dataset.actionId)" title="点击在右侧查看暗金「${escAttr(ent.name)}」">${en}</a>`;
       } else if (ent.type === "skill") {
-        replacement = `<a class="skill-ref" href="javascript:void(0)" onclick="openSkillDetail('${escAttr(ent.slug)}')" title="点击在右侧查看技能「${escAttr(ent.name)}」详情与等级表">${en}</a>`;
+        replacement = `<a class="skill-ref" href="#" data-action-id="${escAttr(ent.slug)}" onclick="event.preventDefault();openSkillDetail(this.dataset.actionId)" title="点击在右侧查看技能「${escAttr(ent.name)}」详情与等级表">${en}</a>`;
       } else if (ent.type === "passive") {
-        replacement = `<a class="passive-ref" href="javascript:void(0)" onclick="openPassiveNode('${escAttr(ent.id)}')" title="点击在右侧天赋树定位「${escAttr(ent.fullName || ent.name)}」">${en}</a>`;
+        replacement = `<a class="passive-ref" href="#" data-action-id="${escAttr(ent.id)}" onclick="event.preventDefault();openPassiveNode(this.dataset.actionId)" title="点击在右侧天赋树定位「${escAttr(ent.fullName || ent.name)}」">${en}</a>`;
       } else {
-        replacement = `<a class="base-ref" href="javascript:void(0)" onclick="openBaseItem('${escAttr(ent.name)}','${escAttr(ent.category)}')" title="点击在右侧底材库查看「${escAttr(ent.name)}」">${en}</a>`;
+        replacement = `<a class="base-ref" href="#" data-action-id="${escAttr(ent.name)}" data-category="${escAttr(ent.category)}" onclick="event.preventDefault();openBaseItem(this.dataset.actionId, this.dataset.category)" title="点击在右侧底材库查看「${escAttr(ent.name)}」">${en}</a>`;
       }
       // 用占位符防止后续短词替换进已生成的标签里
       const subParts = seg.split(/(<[^>]+>)/g);
@@ -5160,10 +5067,28 @@ function renderMarkdown(md, mentionedUniques, mentionedSkills, mentionedBases, m
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   let html = "", inList = false, inTable = false;
 
-  const fmtInline = s => escHtml(s)
-    .replace(/!\[([^\]]*)\]\((\/unique-images\/[^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />')
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const fmtInline = s => {
+    let result = "", end = 0;
+    const pattern = /!\[([^\]]*)\]\((\/unique-images\/[^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*/g;
+    for (const match of s.matchAll(pattern)) {
+      result += escHtml(s.slice(end, match.index));
+      if (match[2]) {
+        let filename = "";
+        try { filename = decodeURIComponent(match[2].slice("/unique-images/".length)); } catch (_) {}
+        if (filename && !/[\/\\\x00-\x1f]/.test(filename) && /\.(webp|png|jpe?g)$/i.test(filename)) {
+          result += `<img src="/unique-images/${escAttr(encodeURIComponent(filename))}" alt="${escAttr(match[1])}" loading="lazy" />`;
+        } else {
+          result += escHtml(match[0]);
+        }
+      } else if (match[3]) {
+        result += `<code>${escHtml(match[3])}</code>`;
+      } else {
+        result += `<strong>${escHtml(match[4])}</strong>`;
+      }
+      end = match.index + match[0].length;
+    }
+    return result + escHtml(s.slice(end));
+  };
 
   const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
   const closeTable = () => { if (inTable) { html += "</tbody></table>"; inTable = false; } };
@@ -5262,7 +5187,7 @@ function appendMessage(role, content, toolTrace, toolSkills, routeInfo, expertTr
     bar.className = "linked-bar";
     bar.innerHTML = `<span class="linked-bar-label">${isEn ? "Linked Uniques: " : "联动暗金："}</span>` +
       mentioned.map((u, idx) =>
-        `<button class="linked-chip ${(!jumpToSkillFirst && idx === 0) ? "active" : ""}" onclick="selectLinkedChip(this, 'unique', '${escAttr(u.slug)}')">${escHtml(u.label || u.name)}</button>`
+        `<button class="linked-chip ${(!jumpToSkillFirst && idx === 0) ? "active" : ""}" data-action-id="${escAttr(u.slug)}" onclick="selectLinkedChip(this, 'unique', this.dataset.actionId)">${escHtml(u.label || u.name)}</button>`
       ).join("");
     wrap.appendChild(bar);
   }
@@ -5272,7 +5197,7 @@ function appendMessage(role, content, toolTrace, toolSkills, routeInfo, expertTr
     sbar.className = "linked-bar linked-bar-skill";
     sbar.innerHTML = `<span class="linked-bar-label">${isEn ? "Linked Skills: " : "联动技能："}</span>` +
       mentionedSkills.slice(0, 15).map((s, idx) =>
-        `<button class="linked-chip linked-chip-skill ${(jumpToSkillFirst && idx === 0) ? "active" : ""}" onclick="selectLinkedChip(this, 'skill', '${escAttr(s.slug)}')">${escHtml(s.name)}</button>`
+        `<button class="linked-chip linked-chip-skill ${(jumpToSkillFirst && idx === 0) ? "active" : ""}" data-action-id="${escAttr(s.slug)}" onclick="selectLinkedChip(this, 'skill', this.dataset.actionId)">${escHtml(s.name)}</button>`
       ).join("");
     wrap.appendChild(sbar);
   }
@@ -5282,7 +5207,7 @@ function appendMessage(role, content, toolTrace, toolSkills, routeInfo, expertTr
     bbar.className = "linked-bar linked-bar-base";
     bbar.innerHTML = `<span class="linked-bar-label">${isEn ? "Linked Bases: " : "联动底材："}</span>` +
       mentionedBases.slice(0, 15).map((b, idx) =>
-        `<button class="linked-chip linked-chip-base ${(!mentioned.length && !mentionedSkills.length && idx === 0) ? "active" : ""}" onclick="selectLinkedChip(this, 'base', '${escAttr(b.name)}', '${escAttr(b.category)}')">${escHtml(b.name)}</button>`
+        `<button class="linked-chip linked-chip-base ${(!mentioned.length && !mentionedSkills.length && idx === 0) ? "active" : ""}" data-action-id="${escAttr(b.name)}" data-category="${escAttr(b.category)}" onclick="selectLinkedChip(this, 'base', this.dataset.actionId, this.dataset.category)">${escHtml(b.name)}</button>`
       ).join("");
     wrap.appendChild(bbar);
   }
@@ -5292,7 +5217,7 @@ function appendMessage(role, content, toolTrace, toolSkills, routeInfo, expertTr
     pbar.className = "linked-bar linked-bar-passive";
     pbar.innerHTML = `<span class="linked-bar-label">${isEn ? "Linked Passives: " : "联动天赋："}</span>` +
       mentionedPassives.slice(0, 15).map((p, idx) =>
-        `<button class="linked-chip linked-chip-passive ${(!mentioned.length && !mentionedSkills.length && !mentionedBases.length && idx === 0) ? "active" : ""}" onclick="selectLinkedChip(this, 'passive', '${escAttr(p.id)}')" title="${escAttr(p.name)}">${escHtml(p.matchText)}</button>`
+        `<button class="linked-chip linked-chip-passive ${(!mentioned.length && !mentionedSkills.length && !mentionedBases.length && idx === 0) ? "active" : ""}" data-action-id="${escAttr(p.id)}" onclick="selectLinkedChip(this, 'passive', this.dataset.actionId)" title="${escAttr(p.name)}">${escHtml(p.matchText)}</button>`
       ).join("");
     wrap.appendChild(pbar);
   }
@@ -5615,9 +5540,9 @@ async function previewVisionImages(force=false,manualReview=false){
     if(force || !visionCache || visionCache.token!==token || visionCache.images.length!==images.length || images.some((x,i)=>x!==visionCache.images[i])){
       const isOAuth=ACTIVE_PROVIDER==='chatgpt_oauth';
       const response=await fetch('/api/vision/parse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        lang:ACTIVE_LANG,model:elModel.value.trim(),vision_model:elVisionModel.value.trim(),vision_protocol:visionProtocol.value,base_url:elUrl.value.trim(),
-        vision_base_url:elVisionBaseUrl.value.trim(),vision_api_key:elVisionApiKey.value.trim(),
-        api_key:isOAuth?SIWC_SENTINEL:elKey.value.trim(),auth_mode:isOAuth?'chatgpt_oauth':'api_key',
+        lang:ACTIVE_LANG,model:elModel.value.trim(),vision_model:elVisionModel.value.trim(),vision_protocol:visionProtocol.value,base_url:normalizeUrl(elUrl.value)||elUrl.value.trim(),
+        vision_base_url:normalizeUrl(elVisionBaseUrl.value)||elVisionBaseUrl.value.trim(),vision_api_key:visionKeyForRequest(),
+        api_key:isOAuth?SIWC_SENTINEL:apiKeyForRequest(),auth_mode:isOAuth?'chatgpt_oauth':'api_key',
         messages:[{role:'user',content:images.map(image=>({type:'image_url',image_url:{url:image.dataUrl}}))}]
       })});
       const result=await response.json();
@@ -5763,8 +5688,8 @@ async function sendChat() {
       body: JSON.stringify({
         lang: ACTIVE_LANG,
         messages: requestMessages,
-        base_url: elUrl.value.trim(),
-        api_key: ACTIVE_PROVIDER === "chatgpt_oauth" ? SIWC_SENTINEL : elKey.value.trim(),
+        base_url: normalizeUrl(elUrl.value) || elUrl.value.trim(),
+        api_key: ACTIVE_PROVIDER === "chatgpt_oauth" ? SIWC_SENTINEL : apiKeyForRequest(),
         auth_mode: ACTIVE_PROVIDER === "chatgpt_oauth" ? "chatgpt_oauth" : "api_key",
         model: elModel.value.trim(),
         fast_model: elFastModel.value.trim(),
@@ -7022,7 +6947,7 @@ function treeNodeCard(n) {
   if (n.f && n.f.length) extra.push(`<div class="tree-node-flavour">${escHtml(n.f[0])}</div>`);
   if (n.a) {
     extra.push(`<div class="tree-node-anoint">涂油配方：${escHtml(n.a)}</div>`);
-    extra.push(`<button class="tree-anoint-btn${anointed ? " is-on" : ""}" onclick="toggleTreeAnoint('${escAttr(n.id)}')">` +
+    extra.push(`<button class="tree-anoint-btn${anointed ? " is-on" : ""}" data-action-id="${escAttr(n.id)}" onclick="toggleTreeAnoint(this.dataset.actionId)">` +
       `${anointed ? "取消涂油标记" : "标记为涂油"}</button>`);
   }
   return `<div>
@@ -7078,7 +7003,7 @@ function renderTreeSide() {
       (rows.length ? rows.map(id => {
         const n = TREE.nodes[id];
         if (!n) return "";
-        return `<div class="tree-hit-row${treeIsAllocated(id) ? " is-alloc" : ""}" onclick="treeFocusNode('${escAttr(id)}')">` +
+        return `<div class="tree-hit-row${treeIsAllocated(id) ? " is-alloc" : ""}" data-action-id="${escAttr(id)}" onclick="treeFocusNode(this.dataset.actionId)">` +
           `<span>${escHtml(n.t)}</span>${escHtml(n.n || id)}</div>`;
       }).join("") : `<div class="tree-empty">—</div>`) +
       `</div>`;
@@ -7325,7 +7250,7 @@ function renderAscList() {
   document.getElementById("asc-grid").innerHTML = filtered.map(a => {
     const notables = (a.nodes || []).filter(n => n.is_notable).slice(0, 4).map(n => n.name);
     return `
-      <div class="u-list-card" onclick="openAscDetail('${escAttr(a.slug)}')">
+      <div class="u-list-card" data-action-id="${escAttr(a.slug)}" onclick="openAscDetail(this.dataset.actionId)">
         ${a.icon_web_path ? `<img class="u-list-img" src="${escAttr(a.icon_web_path)}" loading="lazy" />` : ""}
         <div style="min-width:0;flex:1">
           <div class="u-list-name" style="color:var(--gold)">${escHtml(a.name)}</div>
@@ -7430,7 +7355,7 @@ function ascStageHtml(a, atlasReady, size) {
     const cls = `asc-tree-node${n.is_notable ? " is-notable" : ""}${isStart ? " is-start" : ""}`;
     const style = `width:${px}px;height:${px}px;`;
     return `<div class="${cls}" data-nid="${escAttr(n.id)}" style="left:${p.left.toFixed(2)}%;top:${p.top.toFixed(2)}%;${style}" ` +
-      `onmouseenter="ascShowTip('${escAttr(n.id)}', this)" onmouseleave="ascHideTip()" onclick="ascShowTip('${escAttr(n.id)}', this)"></div>`;
+      `data-action-id="${escAttr(n.id)}" onmouseenter="ascShowTip(this.dataset.actionId, this)" onmouseleave="ascHideTip()" onclick="ascShowTip(this.dataset.actionId, this)"></div>`;
   }).join("");
   const heroStyle = a.art_web_path ? `background-image:url('${escAttr(a.art_web_path)}')` : "";
   return `

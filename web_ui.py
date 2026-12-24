@@ -7,7 +7,10 @@
   默认访问：http://127.0.0.1:8765
 """
 from __future__ import annotations
+import base64
 import gzip
+import hashlib
+import html
 import json
 import mimetypes
 import os
@@ -47,8 +50,10 @@ from agent_demo import (
     shrink_messages_to_budget,
 )
 from multi_agent import run_multi_agent
+from security import (OPENAI_BASE, credential_urlopen, default_base_url, environment_key,
+                      extra_headers, normalize_base_url, redact_data, redact_text, same_endpoint)
 from shortcut import create_desktop_shortcut
-from updater import apply_update, check_for_update, get_local_version
+from updater import UPDATE_DISABLED_MESSAGE, check_for_update, get_local_version
 
 ROOT = Path(__file__).resolve().parent
 HTML_PATH = ROOT / "web_ui.html"
@@ -89,23 +94,6 @@ DB = get_db("zh")
 CANCELLED_REQUESTS: set[str] = set()
 PROGRESS_LOCK = threading.Lock()
 REQUEST_PROGRESS: dict[str, list[str]] = {}
-UPDATE_LOCK = threading.Lock()
-UPDATE_STATE: dict = {"running": False, "status": "", "error": "", "done": False, "result": None}
-
-
-def _schedule_self_restart(delay: float = 1.2):
-    """更新完成后延迟热重启服务，保持当前端口不变且不重复弹新浏览器标签。"""
-    def _do_restart():
-        time.sleep(delay)
-        args = [sys.executable, "-u", str(ROOT / "web_ui.py"), "--no-browser"]
-        if os.name == "nt":
-            import subprocess
-            subprocess.Popen(args, cwd=str(ROOT))
-            os._exit(0)
-        else:
-            os.execv(sys.executable, args)
-    threading.Thread(target=_do_restart, daemon=True).start()
-
 # 天赋规划器：节点图按语言懒加载缓存（5,000+ 节点，逐请求重建太浪费）
 PASSIVE_SKIP_TYPES = {"专精", "Mastery"}
 PASSIVE_PAYLOAD_BY_LANG: dict[str, dict] = {}
@@ -427,6 +415,28 @@ def run_chat(
 
 COMPRESS_MIN_BYTES = 1024  # 小于这个体量的响应压了也省不了几个字节，反而多耗 CPU
 
+BASE_CSP = ("default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+            "font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; "
+            "frame-ancestors 'none'; object-src 'none'")
+
+
+def document_csp(source: str) -> str:
+    """Permit the shipped script and fixed inline UI actions only.
+
+    Data belongs in escaped attributes; model-generated event code gets no hash.
+    """
+    def hash_source(code: str) -> str:
+        digest = hashlib.sha256(code.encode("utf-8")).digest()
+        return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"
+
+    scripts = re.findall(r"<script\s*>(.*?)</script\s*>", source, re.DOTALL | re.IGNORECASE)
+    handlers = set(re.findall(r'\bon[a-z]+="([^"\n]*)"', source))
+    if not scripts or any("${" in handler for handler in handlers):
+        raise ValueError("Inline event handlers must be static")
+    script_hashes = " ".join(hash_source(script) for script in scripts)
+    handler_hashes = " ".join(sorted(hash_source(html.unescape(handler)) for handler in handlers))
+    return f"{BASE_CSP}; script-src {script_hashes}; script-src-attr 'unsafe-hashes' {handler_hashes}"
+
 
 def _accepts_gzip(accept_encoding: str) -> bool:
     """解析 Accept-Encoding，正确处理 q=0（明确拒绝）与通配符 *。"""
@@ -490,12 +500,14 @@ def parse_vision_request_live(body: dict, lang: str = 'zh') -> dict:
     main_base_url = (body.get('base_url') or '').strip()
     vision_base_url = (body.get('vision_base_url') or '').strip()
     vision_api_key = (body.get('vision_api_key') or '').strip()
-    env_base_url = os.environ.get('BASE_URL', 'https://api.deepseek.com/v1')
-    env_api_key = os.environ.get('API_KEY') or os.environ.get('OPENAI_API_KEY', '')
+    auth_mode = (body.get('auth_mode') or '').strip()
+    use_oauth = (auth_mode == 'chatgpt_oauth') and not vision_base_url and not vision_api_key
+    from chatgpt_oauth import SIWC_SENTINEL
+    main_base_url = OPENAI_BASE if use_oauth else (main_base_url or default_base_url())
 
     if vision_base_url:
-        base_url = vision_base_url
-        same_as_main = bool(main_base_url) and vision_base_url.rstrip('/') == main_base_url.rstrip('/')
+        base_url = normalize_base_url(vision_base_url)
+        same_as_main = same_endpoint(base_url, main_base_url)
         if vision_api_key:
             explicit_key = vision_api_key
         elif same_as_main:
@@ -507,10 +519,10 @@ def parse_vision_request_live(body: dict, lang: str = 'zh') -> dict:
                 '使用独立的视觉服务商地址时，请填写对应的视觉 API Key。'
             )
     else:
-        base_url = main_base_url or env_base_url
+        base_url = normalize_base_url(main_base_url)
         explicit_key = vision_api_key or (body.get('api_key') or '').strip()
 
-    api_key = explicit_key or (env_api_key if base_url.rstrip('/') == env_base_url.rstrip('/') else '')
+    api_key = explicit_key or environment_key(base_url)
     prompt = (
         'Analyze each supplied image independently. First classify image_type as equipment, character_stats, skills, passive_tree, inventory, other, or unknown. Only equipment images may have affixes. For equipment images, the per-image text field contains only item name, base, level, requirements and granted-skill summary; never repeat modifier lines there. Put every visible modifier in affixes. Non-equipment images use a complete readable transcription in text and affixes: []. Classify equipment view_mode as compact or detailed. Return ONLY JSON: {"images":[{"index":0,"image_type":"equipment|character_stats|skills|passive_tree|inventory|other|unknown","view_mode":"compact|detailed|unknown","text":"equipment heading only, otherwise full transcription","affixes":[{"text":"visible line","section":"fixed|prefix|suffix|unknown","section_label":"exact left label or unknown","right_label":"exact raw label or unknown","raw_marker":"exact marker or empty","observed_color":"exact color or unknown","source":"exact source marker or unknown","fixed_value":true|false|null,"confidence":"high|medium|low"}],"warnings":[]}],"text":"combined transcription; equipment modifiers appear only once","warnings":[]}. Copy labels character-for-character and never infer them from game knowledge. Do not call tools.'
         if lang == 'en' else
@@ -526,24 +538,19 @@ def parse_vision_request_live(body: dict, lang: str = 'zh') -> dict:
         raise ValueError('No images supplied')
     rs = load_runtime_settings()
     max_tokens = rs.get('max_output_tokens') or None
-    auth_mode = (body.get('auth_mode') or '').strip()
-    use_oauth = (auth_mode == 'chatgpt_oauth') and not vision_base_url and not vision_api_key
     from vision_protocols import VisionRequest, extract_text, send_vision
     protocol = body.get('vision_protocol') or 'openai-chat'
-    if not explicit_key and base_url.rstrip('/') != env_base_url.rstrip('/'):
-        raise ValueError('Supply the key for the selected provider')
     if len(content) > 4:
         raise ValueError('Maximum 3 images per request')
     if use_oauth:
-        from chatgpt_oauth import SIWC_SENTINEL
         if body.get('api_key') != SIWC_SENTINEL:
             raise ValueError('Vision parsing through ChatGPT OAuth is not supported; choose a vision-capable API-key provider.')
         if protocol not in ('openai-chat', 'openai-responses'):
             raise ValueError('ChatGPT OAuth uses OpenAI Responses only.')
-        response = call_chat_api(base_url, SIWC_SENTINEL, model, [{'role':'user','content':content}], tools=None,
+        response = call_chat_api(OPENAI_BASE, SIWC_SENTINEL, model, [{'role':'user','content':content}], tools=None,
                                  temperature=None, max_tokens=max_tokens, timeout=rs['request_timeout_sec'])
     else:
-        if not api_key:
+        if not api_key or api_key == SIWC_SENTINEL:
             raise ValueError('Select a provider and enter its API key in Models & API settings.')
         if protocol != 'openai-chat':
             request = VisionRequest(prompt, tuple(x['image_url']['url'] for x in content[1:]), model, max_tokens=max_tokens)
@@ -703,6 +710,18 @@ def normalize_vision_result(raw: str) -> dict:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def _local_request(self) -> bool:
+        hosts = {f"{host}:{self.server.server_port}" for host in ("127.0.0.1", "localhost")}
+        origin = self.headers.get("Origin")
+        return (self.headers.get("Host") in hosts
+                and (origin is None or origin in {f"http://{host}" for host in hosts}))
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", getattr(self, "_document_csp", BASE_CSP))
+        super().end_headers()
+
     def log_message(self, fmt, *args):
         # A desktop shortcut launched by pythonw may have no stderr.
         if sys.stderr is not None:
@@ -747,6 +766,8 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(raw.decode("utf-8"))
 
     def do_GET(self):
+        if not self._local_request():
+            return self._send_json({"error": "Local requests only"}, 403)
         path_only, _, query_str = self.path.partition("?")
         query = urllib.parse.parse_qs(query_str)
         req_lang = (query.get("lang", [""])[0] or "").strip() or None
@@ -754,14 +775,20 @@ class Handler(BaseHTTPRequestHandler):
         lang = db.lang
 
         if path_only in ("/", "/index.html"):
-            self._send_body(HTML_PATH.read_bytes(), "text/html; charset=utf-8")
+            source = HTML_PATH.read_text(encoding="utf-8")
+            self._document_csp = document_csp(source)
+            self._send_body(source.encode("utf-8"), "text/html; charset=utf-8")
         elif path_only == "/api/config":
-            env_key = os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY", "")
+            try:
+                configured_url = normalize_base_url(default_base_url())
+            except ValueError:
+                configured_url = OPENAI_BASE
+            env_key = environment_key(configured_url)
             self._send_json({
                 "version": get_local_version(),
                 "lang": lang,
                 "available_langs": available_langs(),
-                "default_base_url": os.environ.get("BASE_URL") or os.environ.get("OPENAI_BASE_URL", "https://api.deepseek.com/v1"),
+                "default_base_url": configured_url,
                 "default_model": os.environ.get("MODEL", "deepseek-chat"),
                 "has_env_key": bool(env_key),
                 "stats": {
@@ -849,8 +876,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/update_check":
             self._send_json(check_for_update())
         elif self.path == "/api/update_status":
-            with UPDATE_LOCK:
-                self._send_json(dict(UPDATE_STATE))
+            self._send_json({"running": False, "done": False, "error": UPDATE_DISABLED_MESSAGE})
         elif self.path.startswith("/api/chat_progress/"):
             req_id = urllib.parse.unquote(self.path[len("/api/chat_progress/"):]).strip("/")
             with PROGRESS_LOCK:
@@ -1091,11 +1117,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
-        if self.path.partition('?')[0] == '/api/vision/parse':
-            origin = self.headers.get('Origin')
-            allowed = {f'http://{host}:{self.server.server_port}' for host in ('127.0.0.1','localhost')}
-            if (origin and origin not in allowed) or self.headers.get_content_type() != 'application/json':
-                return self._send_json({'error':'Local requests only'}, 403)
+        if (not self._local_request() or self.headers.get("Sec-Fetch-Site") == "cross-site"
+                or self.headers.get_content_type() != "application/json"):
+            return self._send_json({"error": "Local JSON requests only"}, 403)
         try:
             body = self._read_json()
         except Exception as e:
@@ -1132,8 +1156,13 @@ class Handler(BaseHTTPRequestHandler):
             from chatgpt_oauth import SIWC_SENTINEL, is_logged_in
 
             auth_mode = (body.get("auth_mode") or "").strip()
-            api_key = (body.get("api_key") or "").strip() or os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY", "")
-            base_url = (body.get("base_url") or "").strip() or os.environ.get("BASE_URL", "https://api.deepseek.com/v1")
+            api_key = (body.get("api_key") or "").strip()
+            try:
+                base_url = (OPENAI_BASE if auth_mode == "chatgpt_oauth" or api_key == SIWC_SENTINEL
+                            else normalize_base_url((body.get("base_url") or "").strip() or default_base_url()))
+            except ValueError as exc:
+                return self._send_json({"error": str(exc)}, 400)
+            api_key = api_key or environment_key(base_url)
             model = (body.get("model") or "").strip() or os.environ.get("MODEL", "deepseek-chat")
             request_id = (body.get("request_id") or "").strip()
             mode = (body.get("mode") or "auto").strip()
@@ -1193,7 +1222,7 @@ class Handler(BaseHTTPRequestHandler):
                 res["elapsed_sec"] = round(time.time() - t0, 1)
                 self._send_json(res)
             except Exception as e:
-                self._send_json({"error": str(e)}, 500)
+                self._send_json({"error": redact_text(str(e), api_key, *extra_headers(base_url).values())}, 500)
             finally:
                 if request_id:
                     with PROGRESS_LOCK:
@@ -1224,13 +1253,18 @@ class Handler(BaseHTTPRequestHandler):
             from chatgpt_oauth import SIWC_SENTINEL, list_siwc_models
 
             auth_mode = (body.get("auth_mode") or "").strip()
-            api_key = (body.get("api_key") or "").strip() or os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY", "")
-            base_url = (body.get("base_url") or "").strip() or os.environ.get("BASE_URL", "https://api.deepseek.com/v1")
+            api_key = (body.get("api_key") or "").strip()
+            try:
+                base_url = (OPENAI_BASE if auth_mode == "chatgpt_oauth" or api_key == SIWC_SENTINEL
+                            else normalize_base_url((body.get("base_url") or "").strip() or default_base_url()))
+            except ValueError as exc:
+                return self._send_json({"error": str(exc)}, 400)
+            api_key = api_key or environment_key(base_url)
             if auth_mode == "chatgpt_oauth" or api_key == SIWC_SENTINEL:
                 try:
                     self._send_json({"models": list_siwc_models()})
                 except Exception as e:
-                    self._send_json({"error": f"拉取模型列表失败: {e}"}, 500)
+                    self._send_json({"error": redact_text(f"拉取模型列表失败: {e}", api_key, *extra_headers(base_url).values())}, 500)
                 return
             if not api_key:
                 err_msg = (
@@ -1243,18 +1277,18 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 req = urllib.request.Request(
                     base_url.rstrip("/") + "/models",
-                    headers=build_api_headers(api_key, {"Accept": "application/json"}),
+                    headers=build_api_headers(api_key, {"Accept": "application/json"}, base_url=base_url),
                     method="GET",
                 )
-                with urllib.request.urlopen(req, timeout=20) as resp:
-                    raw = json.loads(resp.read().decode("utf-8"))
+                with credential_urlopen(req, timeout=20) as resp:
+                    raw = redact_data(json.loads(resp.read().decode("utf-8")), api_key, *extra_headers(base_url).values())
                 ids = sorted({m["id"] for m in (raw.get("data") or []) if isinstance(m, dict) and m.get("id")})
                 self._send_json({"models": ids})
             except urllib.error.HTTPError as e:
-                err_body = e.read().decode("utf-8", errors="replace")
+                err_body = redact_text(e.read(4096).decode("utf-8", errors="replace"), api_key, *extra_headers(base_url).values())
                 self._send_json({"error": f"拉取模型列表失败: HTTP {e.code}: {err_body}"}, 500)
             except Exception as e:
-                self._send_json({"error": f"拉取模型列表失败: {e}"}, 500)
+                self._send_json({"error": redact_text(f"拉取模型列表失败: {e}", api_key, *extra_headers(base_url).values())}, 500)
 
         elif self.path == "/api/search":
             try:
@@ -1378,36 +1412,8 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send_json({"ok": False, "error": str(e)}, 500)
 
-        elif self.path == "/api/update_apply":
-            with UPDATE_LOCK:
-                if UPDATE_STATE["running"]:
-                    self._send_json({"ok": False, "error": "正在更新中，请稍候…"}, 409)
-                    return
-                UPDATE_STATE.update({"running": True, "status": "准备下载更新包…", "error": "", "done": False, "result": None})
-
-            dl_url = (body.get("download_url") or "").strip() or None
-            preserve = body.get("preserve_user_files", True) is not False
-
-            def _worker():
-                def _on_status(msg: str):
-                    with UPDATE_LOCK:
-                        UPDATE_STATE["status"] = msg
-                try:
-                    res = apply_update(download_url=dl_url, preserve_user_files=preserve, on_status=_on_status)
-                    with UPDATE_LOCK:
-                        UPDATE_STATE.update({
-                            "running": False,
-                            "done": True,
-                            "result": res,
-                            "status": f"已更新至 v{res['new_version']}（更新 {res['updated_files']} 个文件），正在重启服务…",
-                        })
-                    _schedule_self_restart(1.4)
-                except Exception as e:
-                    with UPDATE_LOCK:
-                        UPDATE_STATE.update({"running": False, "done": False, "error": str(e), "status": ""})
-
-            threading.Thread(target=_worker, daemon=True).start()
-            self._send_json({"ok": True, "started": True})
+        elif path_only == "/api/update_apply":
+            self._send_json({"ok": False, "error": UPDATE_DISABLED_MESSAGE}, 403)
 
         elif self.path == "/api/unique_tags":
             try:

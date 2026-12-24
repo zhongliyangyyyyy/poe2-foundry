@@ -69,10 +69,8 @@
 - **双模式 AI 协作引擎（模型无关）**
   - **经典单 Agent**：单轮快速精确查库、机制答疑、算点与词缀权重计算。
   - **多专家深度构筑**：4 位专家（`机制专家` / `技能与连线专家` / `装备与做装专家` / `天赋树专家`）并发查库，最后由主控汇总为完整 BD 方案；支持配置任意 OpenAI 兼容接口（DeepSeek / 通义千问 / 硅基流动 / OpenAI / 中转站 / 本地 Ollama 等），支持「＋ 自定义服务商」与**手动输入任意模型名**，也可选填独立 Fast Model 加速子专家查库。
-- **内置自动检测更新 & 弹窗通告 & 一键原地热更新（无需 Git，下载压缩包也能持续升级）**
-  - 每次打开网页后台自动对比 GitHub 最新 Release；发现新版时**自动弹出更新通告窗**展示版本对比与完整更新日志，提供 **「立即更新」** 与 **「稍后更新」**（左下角同步保留 `发现新版 vX.Y.Z · 一键更新` 入口）。
-  - 点击 **「立即更新」** 或 **「一键更新并重启」** 后，纯 Python 自动下载最新整合包（直连失败自动切换国内加速镜像兜底），安全覆盖代码与最新赛季离线图鉴后自动热重启并刷新网页。
-  - **严格保护个人数据**：对话历史与 API Key 保存在浏览器本地，同时默认绝不覆盖用户的 `.env`、`output/runtime_settings.json`、`output/uniques/unique_tags.json` 与 `output/custom_logic.md`（官方新版逻辑另存为 `custom_logic.latest.md` 供对照）。
+- **按需检查上游版本**
+  - 设置中心可检查 GitHub 最新 Release。本安全维护 fork 禁用应用内下载、覆盖代码与热重启；安装更新时请通过 Git 审查当前 fork 的变更，再手动重启。
 - **一键生成桌面快捷启动图标（无需每次找脚本或敲命令）**
   - 在 **设置中心 → 数据与在线更新** 点击 **「在桌面创建启动图标」**（或运行 `python3 shortcut.py`），自动识别 macOS / Windows / Linux 在桌面生成带 P2F 图标的快捷启动入口；之后直接双击桌面图标即可启动并打开工作台（若服务已在运行则直接拉起浏览器）。
 - **三栏联动工作台（Obsidian Foundry 暗黑铸铁视觉）**
@@ -146,7 +144,7 @@ flowchart LR
 
 ### 2. 克隆并一键启动
 ```bash
-git clone https://github.com/11wonder/poe2-foundry.git
+git clone https://github.com/zhongliyangyyyyy/poe2-foundry.git
 cd poe2-foundry
 
 # 方式 A（推荐）：直接双击启动脚本，自动弹出浏览器访问 http://127.0.0.1:8765
@@ -162,9 +160,11 @@ python3 shortcut.py
 
 > 默认端口 `8765`；若被别的程序占用，会自动顺延到下一个空闲端口（最多尝试 20 个），并在终端打印实际访问地址。也可显式指定：`PORT=9000 python3 web_ui.py`。
 
-> 可选：复制 `.env.example` 为 `.env` 填入 API Key；也可以启动后直接在页面左下角 **设置中心** 配置 `Base URL`、`Model` 与 `API Key`（仅保存于本地浏览器）。
+> 可选：复制 `.env.example` 为 `.env` 填入 API Key；也可以启动后直接在页面左下角 **设置中心** 配置 `Base URL`、`Model` 与 `API Key`（仅保存在当前页面内存中，刷新后清除）。
 >
-> **自定义模型 & 多服务商隔离**：主模型和 Fast Model 均支持**直接手动输入任意模型名**（或点击「拉取接口可用模型」自动获取）。DeepSeek / 通义千问 / 硅基流动 / OpenAI 各自独立保存自己的 Key，切换服务商会自动切换对应的 Key；如需接入第三方中转站、Kimi、Ollama 等其他服务，点 **＋ 自定义服务商** 填写名称、Base URL、默认模型与 Key 并测试连接即可。
+> **自定义模型 & 多服务商隔离**：主模型和 Fast Model 均支持**直接手动输入任意模型名**（或点击「拉取接口可用模型」自动获取）。DeepSeek / 通义千问 / 硅基流动 / OpenAI 在当前页面内按服务商及精确 Base URL 隔离 Key，修改地址会清除不匹配的 Key；如需接入第三方中转站、Kimi、Ollama 等其他服务，点 **＋ 自定义服务商** 填写名称、Base URL、默认模型与 Key 并测试连接即可。
+
+**API Key 安全配置**：网页输入的 Key 不写入浏览器持久存储，旧版明文 Key 会在加载时移除。持久配置请使用本机 `.env`，明确指定 `BASE_URL`，Unix 文件权限会设为 0600。独立的 `OPENAI_API_KEY` 默认仅用于 OpenAI 官方接口；如明确设置 `OPENAI_BASE_URL`，则绑定该地址。所有带凭证的请求拒绝重定向，远程接口必须使用 HTTPS（本机回环允许 HTTP）。AI 请求会将提问、检索结果及所提交截图发送给选定服务商。使用过未修复版本的 Key 建议轮换。
 
 > **提示**：如果你使用带深度思考的推理模型（如 `deepseek-v4-pro` / `deepseek-reasoner`），P2F 已默认解除小 `max_tokens` 截断限制，并通过提示词控制简洁/详细输出，避免推理链占满额度导致空回复。
 
@@ -259,7 +259,7 @@ poe2-foundry/
 ├── agent_demo.py             # 本地知识库加载、确定性工具集与单 Agent 循环
 ├── multi_agent.py            # 4 专家并发协作引擎与主控汇总器
 ├── data_health.py            # 离线库结构自检（抓完数据跑一遍）
-├── updater.py                # 零依赖 GitHub Releases 自动检测与一键热更新模块
+├── updater.py                # GitHub Releases 只读版本检查
 ├── VERSION                   # 本地当前版本号标识（供自动检测更新对比）
 ├── DESIGN.md                 # Obsidian Foundry 前端设计系统规范
 ├── CHANGELOG.md              # 版本更新日志

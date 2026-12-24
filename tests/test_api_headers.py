@@ -54,8 +54,8 @@ class BuildApiHeadersTests(unittest.TestCase):
 
     def test_extra_headers_merges_and_overrides_case_insensitively(self):
         extra = json.dumps({"user-agent": "custom-ua/2.0", "x-opencode-session": "poe2-foundry"})
-        with mock.patch.dict(os.environ, {"EXTRA_HEADERS": extra}):
-            headers = agent_demo.build_api_headers("sk-test", {"Content-Type": "application/json"})
+        with mock.patch.dict(os.environ, {"BASE_URL": "https://example.com/v1", "EXTRA_HEADERS": extra}):
+            headers = agent_demo.build_api_headers("sk-test", {"Content-Type": "application/json"}, base_url="https://example.com/v1")
         ua_keys = [k for k in headers if k.lower() == "user-agent"]
         self.assertEqual(ua_keys, ["user-agent"])
         self.assertEqual(headers["user-agent"], "custom-ua/2.0")
@@ -76,8 +76,8 @@ class LlmHttpCallsTests(unittest.TestCase):
             captured["req"] = req
             return _FakeResponse({"choices": [{"message": {"content": "ok"}}]})
 
-        with mock.patch.dict(os.environ, {"EXTRA_HEADERS": '{"x-session":"abc"}'}), \
-                mock.patch.object(urllib.request, "urlopen", side_effect=fake_urlopen):
+        with mock.patch.dict(os.environ, {"BASE_URL": "https://example.com/v1", "EXTRA_HEADERS": '{"x-session":"abc"}'}), \
+                mock.patch.object(agent_demo, "credential_urlopen", side_effect=fake_urlopen):
             res = agent_demo.call_chat_api(
                 "https://example.com/v1/",
                 "sk-1",
@@ -102,8 +102,8 @@ class LlmHttpCallsTests(unittest.TestCase):
             captured["req"] = req
             return _FakeResponse({"choices": [{"message": {"content": "最终方案"}}]})
 
-        with mock.patch.dict(os.environ, {"EXTRA_HEADERS": '{"x-opencode-session":"p2f"}'}), \
-                mock.patch.object(urllib.request, "urlopen", side_effect=fake_urlopen):
+        with mock.patch.dict(os.environ, {"BASE_URL": "https://example.com/v1", "EXTRA_HEADERS": '{"x-opencode-session":"p2f"}'}), \
+                mock.patch.object(agent_demo, "credential_urlopen", side_effect=fake_urlopen):
             out = multi_agent.synthesize_reports(
                 [{"role": "user", "content": "test"}],
                 [{"label": "机制专家", "tool_trace": [1], "reply": "结论"}],
@@ -124,7 +124,7 @@ class LlmHttpCallsTests(unittest.TestCase):
             {},
             io.BytesIO(b"error code: 1010"),
         )
-        with mock.patch.object(urllib.request, "urlopen", side_effect=err):
+        with mock.patch.object(agent_demo, "credential_urlopen", side_effect=err):
             with self.assertRaises(RuntimeError) as ctx:
                 multi_agent.synthesize_reports(
                     [{"role": "user", "content": "test"}],
@@ -183,8 +183,8 @@ class ModelsEndpointHeadersTests(unittest.TestCase):
                 return _FakeResponse({"data": [{"id": "m-b"}, {"id": "m-a"}]})
             return real_urlopen(req, timeout=timeout)
 
-        with mock.patch.dict(os.environ, {"EXTRA_HEADERS": '{"x-test":"yes"}'}), \
-                mock.patch.object(urllib.request, "urlopen", side_effect=selective_urlopen):
+        with mock.patch.dict(os.environ, {"BASE_URL": "https://api.example.test/v1", "EXTRA_HEADERS": '{"x-test":"yes"}'}), \
+                mock.patch.object(self.web_ui, "credential_urlopen", side_effect=selective_urlopen):
             status, body = self._post_models({"base_url": "https://api.example.test/v1", "api_key": "sk-3"})
 
         self.assertEqual(status, 200)
@@ -208,7 +208,7 @@ class ModelsEndpointHeadersTests(unittest.TestCase):
                 raise err
             return real_urlopen(req, timeout=timeout)
 
-        with mock.patch.object(urllib.request, "urlopen", side_effect=selective_urlopen):
+        with mock.patch.object(self.web_ui, "credential_urlopen", side_effect=selective_urlopen):
             status, body = self._post_models({"base_url": "https://api.example.test/v1", "api_key": "sk-3"})
 
         self.assertEqual(status, 500)

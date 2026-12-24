@@ -70,8 +70,8 @@
   - **Left Rail**: Multi-conversation history (rename/switch/delete) + Settings Center (Models & API, optional Vision Settings, Search & Agent Limits, Data & Updates).
   - **Center Pane**: AI chat with screenshot upload, live elapsed timer, collapsible tool-call & specialist traces, one-click stop, Concise/Detailed toggle, and auto-linked clickable chips with full hover tooltips for every mentioned Unique, Skill, Base, and Passive node.
   - **Right Atlas**: Full offline encyclopedia (`Uniques` with instant hover full-card tooltips / `Modifiers` / `Bases` / `Crafting` / `Skills` / `Passive Tree` / `Ascendancy` / `Anoints` / `Endgame: Monster Mods, Pinnacle Bosses, Socketables, Atlas Passives, Spectres, Monster Stats 1–100, Catalysts, Quest Permanent Rewards, Waystones, Game Constants` / `Logic`).
-- **Zero-Git One-Click Updater & Desktop Shortcut**
-  - Automatically checks GitHub Releases for updates and updates in-place while preserving `.env`, `runtime_settings.json`, `unique_tags.json`, `custom_logic.md`, and `custom_logic.en.md`.
+- **Manual Release Checks & Desktop Shortcut**
+  - Check upstream GitHub Releases on demand. This security-hardened fork disables in-app code replacement; review and update the fork through Git, then restart.
   - One-click desktop launcher generator for macOS, Windows, and Linux (`python3 shortcut.py`).
 
 ---
@@ -133,7 +133,7 @@ All English datasets are structured from `poe2db.tw/us/` and the official PoE2 p
 
 ### 2. Clone & Launch
 ```bash
-git clone https://github.com/11wonder/poe2-foundry.git
+git clone https://github.com/zhongliyangyyyyy/poe2-foundry.git
 cd poe2-foundry
 
 # Option A (Recommended): Launch and open in English directly
@@ -154,6 +154,10 @@ python3 shortcut.py
 - Click **Settings** (bottom-left) → **Models & API**:
   - Choose a preset provider (**OpenAI**, **DeepSeek**, **Qwen**, **SiliconFlow**), click **+ Add Provider** for any OpenAI-compatible proxy / **Ollama**, or use **Sign in with ChatGPT (Official OAuth)**.
   - Or copy `.env.example` to `.env` and set `API_KEY`, `BASE_URL`, and `MODEL`.
+  - Keys entered in the UI are held in page memory, scoped to the selected provider and exact Base URL, and cleared on reload. Old browser-stored keys are removed. Rotate any keys previously used with an unpatched version.
+  - For persistent configuration, use a local `.env` with an explicit HTTPS Base URL (HTTP is allowed only for loopback models). The loader sets Unix file permissions to 0600. `OPENAI_API_KEY` defaults to the official OpenAI endpoint unless `OPENAI_BASE_URL` is explicitly set.
+  - Requests containing credentials reject redirects. AI requests still send your question, retrieved game data and any supplied screenshots to the selected model provider. Keep the service on loopback and use a dedicated limited key.
+
 
 ### 4. Use as an English MCP Server (Claude Code / Cursor / Codex CLI)
 ```bash

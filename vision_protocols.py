@@ -8,8 +8,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 import json
+import io
+import urllib.error
 import urllib.parse
 import urllib.request
+
+from security import credential_urlopen, normalize_base_url, redact_data, redact_text, validate_api_key
 
 
 @dataclass(frozen=True)
@@ -88,18 +92,11 @@ def extract_text(protocol: str, response: dict[str, Any]) -> str:
     raise ValueError(f"unknown vision protocol: {protocol}")
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
 def send_vision(protocol, request, base_url, api_key, timeout):
     """One non-streaming image request, no tools, no credential-bearing redirects."""
-    parsed = urllib.parse.urlsplit(base_url)
-    if (not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment
-            or not (parsed.scheme == 'https' or (parsed.scheme == 'http' and parsed.hostname in ('localhost','127.0.0.1','::1')))):
-        raise ValueError('Use an HTTPS or loopback vision API base URL')
-    base = base_url.rstrip('/')
+    validate_api_key(api_key)
+    base = normalize_base_url(base_url)
+    parsed = urllib.parse.urlsplit(base)
     if not parsed.path.strip('/'):
         base += '/v1'
     if protocol == 'anthropic-messages':
@@ -114,5 +111,9 @@ def send_vision(protocol, request, base_url, api_key, timeout):
         raise ValueError('Unknown vision protocol')
     headers['User-Agent'] = 'PoE2-Foundry/1.0'
     req = urllib.request.Request(url, data=json.dumps(data).encode('utf8'), headers=headers)
-    with urllib.request.build_opener(_NoRedirect()).open(req, timeout=timeout) as response:
-        return json.loads(response.read(2 * 1024 * 1024))
+    try:
+        with credential_urlopen(req, timeout=timeout) as response:
+            return redact_data(json.loads(response.read(2 * 1024 * 1024)), api_key)
+    except urllib.error.HTTPError as exc:
+        detail = redact_text(exc.read(4096).decode('utf-8', errors='replace'), api_key)
+        raise urllib.error.HTTPError(url, exc.code, exc.msg, exc.hdrs, io.BytesIO(detail.encode())) from exc

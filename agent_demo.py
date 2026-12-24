@@ -24,6 +24,9 @@ import urllib.request
 from collections import defaultdict, deque
 from pathlib import Path
 
+from security import (credential_urlopen, default_base_url, environment_key,
+                      extra_headers, normalize_base_url, redact_data, redact_text, validate_api_key)
+
 ROOT = Path(__file__).resolve().parent
 DATA_PATH = ROOT / "output" / "poe2_mods.jsonl"
 UNIQUES_PATH = ROOT / "output" / "uniques" / "poe2_uniques.jsonl"
@@ -463,6 +466,8 @@ ENV_PATH = ROOT / ".env"
 def load_dotenv(path: Path):
     if not path.exists():
         return
+    if os.name != "nt":
+        path.chmod(0o600)
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
@@ -2896,11 +2901,12 @@ DEFAULT_API_USER_AGENT = "PoE2-Foundry/1.0"
 def build_api_headers(
     api_key: str,
     base_headers: dict[str, str] | None = None,
+    *, base_url: str = "",
 ) -> dict[str, str]:
     """构造 OpenAI 兼容接口请求头，默认附带 User-Agent 并合并 EXTRA_HEADERS。"""
     headers: dict[str, str] = {
         "User-Agent": DEFAULT_API_USER_AGENT,
-        "Authorization": f"Bearer {api_key}",
+        "Authorization": f"Bearer {validate_api_key(api_key)}",
     }
 
     def _set_ci(k: str, v: str) -> None:
@@ -2913,15 +2919,8 @@ def build_api_headers(
         for k, v in base_headers.items():
             _set_ci(str(k), str(v))
 
-    raw_extra = os.environ.get("EXTRA_HEADERS", "").strip()
-    if raw_extra:
-        try:
-            extra = json.loads(raw_extra)
-            if isinstance(extra, dict):
-                for k, v in extra.items():
-                    _set_ci(str(k), str(v))
-        except Exception:
-            pass
+    for k, v in extra_headers(base_url).items():
+        _set_ci(k, v)
     return headers
 
 
@@ -2936,7 +2935,6 @@ def call_chat_api(
     temperature: float | None = None,
     timeout: float | None = None,
 ) -> dict:
-    url = base_url.rstrip("/") + "/chat/completions"
     rs = load_runtime_settings()
     temp = rs["temperature"] if temperature is None else temperature
     if max_tokens is None:
@@ -2957,6 +2955,8 @@ def call_chat_api(
             temperature=temp,
             timeout=timeout,
         )
+    base_url = normalize_base_url(base_url)
+    url = base_url + "/chat/completions"
     payload = {
         "model": model,
         "messages": messages,
@@ -2970,14 +2970,14 @@ def call_chat_api(
     req = urllib.request.Request(
         url,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers=build_api_headers(api_key, {"Content-Type": "application/json"}),
+        headers=build_api_headers(api_key, {"Content-Type": "application/json"}, base_url=base_url),
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        with credential_urlopen(req, timeout=timeout) as resp:
+            return redact_data(json.loads(resp.read().decode("utf-8")), api_key, *extra_headers(base_url).values())
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
+        body = redact_text(e.read(4096).decode("utf-8", errors="replace"), api_key, *extra_headers(base_url).values())
         raise RuntimeError(f"API 请求失败 HTTP {e.code}: {body}") from e
     except (TimeoutError, socket.timeout) as e:
         raise RuntimeError(
@@ -3359,8 +3359,12 @@ def main():
         test_tools_locally(db)
         return
 
-    api_key = os.environ.get("API_KEY") or os.environ.get("OPENAI_API_KEY", "")
-    base_url = os.environ.get("BASE_URL") or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+    try:
+        base_url = normalize_base_url(default_base_url())
+    except ValueError as exc:
+        print(f"[错误] {exc}")
+        sys.exit(1)
+    api_key = environment_key(base_url)
     model = os.environ.get("MODEL", "gpt-4o-mini")
 
     if not api_key:

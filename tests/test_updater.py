@@ -81,29 +81,21 @@ class TestUpdaterFallback(unittest.TestCase):
             "https://github.com/11wonder/poe2-foundry/releases/download/v0.2.3/PoE2-Foundry-v0.2.3-all-in-one.zip",
         )
 
-    def test_api_and_web_fail_falls_back_to_mirror_version(self):
+    def test_api_and_web_fail_never_contacts_mirror(self):
         def fake_urlopen(req, timeout=12):
             url = req.full_url if hasattr(req, "full_url") else str(req)
             if "api.github.com" in url:
                 raise urllib.error.HTTPError(url, 403, "rate limit", {}, io.BytesIO(b""))
             if url.startswith("https://github.com/"):
                 raise urllib.error.URLError("timed out")
-            if "ghfast.top" in url and url.endswith("/VERSION"):
-                return _FakeResp(b"0.2.3\n", url=url)
             raise AssertionError(f"Unexpected URL: {url}")
 
         with patch.object(updater, "get_local_version", return_value="0.1.1"), \
              patch("urllib.request.urlopen", side_effect=fake_urlopen):
             res = updater.check_for_update()
 
-        self.assertTrue(res["ok"])
-        self.assertEqual(res["source"], "mirror_version")
-        self.assertTrue(res["has_update"])
-        self.assertEqual(res["latest_version"], "0.2.3")
-        self.assertEqual(
-            res["download_url"],
-            "https://github.com/11wonder/poe2-foundry/archive/refs/tags/v0.2.3.zip",
-        )
+        self.assertFalse(res["ok"])
+        self.assertFalse(res["can_apply"])
 
     def test_all_sources_fail(self):
         with patch.object(updater, "get_local_version", return_value="0.1.1"), \
@@ -112,12 +104,16 @@ class TestUpdaterFallback(unittest.TestCase):
 
         self.assertFalse(res["ok"])
         self.assertEqual(res["current_version"], "0.1.1")
-        self.assertIn("备用通道检查失败", res["error"])
+        self.assertIn("GitHub", res["error"])
 
-    def test_github_token_header(self):
+    def test_github_token_is_never_sent(self):
         with patch.dict(os.environ, {"GITHUB_TOKEN": "ghp_test123"}, clear=False):
             headers = updater._build_api_headers()
-        self.assertEqual(headers.get("Authorization"), "Bearer ghp_test123")
+        self.assertNotIn("Authorization", headers)
+
+    def test_install_is_disabled(self):
+        with self.assertRaises(PermissionError):
+            updater.apply_update("https://example.invalid/update.zip")
 
 
 if __name__ == "__main__":
